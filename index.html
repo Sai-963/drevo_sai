@@ -336,131 +336,9 @@
             modal.classList.remove('show'); showcase.style.pointerEvents = 'auto';
         });
     </script>\
-<!-- === СТИЛИ ПАНЕЛИ ПРОФИЛЯ, АЧИВОК И ПАСХАЛОК === -->
-<style>
-  /* Шапка сайта */
-  .sai-navbar {
-    position: fixed;
-    top: 0; left: 0; right: 0;
-    height: 64px;
-    background: rgba(18, 20, 24, 0.85);
-    backdrop-filter: blur(10px);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0 24px;
-    z-index: 9999;
-    font-family: system-ui, -apple-system, sans-serif;
-    color: #fff;
-  }
-  body { padding-top: 64px !important; }
-
-  .sai-nav-links { display: flex; gap: 20px; align-items: center; }
-  .sai-nav-btn {
-    background: none; border: none; color: #ccc; cursor: pointer;
-    font-size: 14px; font-weight: 600; transition: 0.2s;
-  }
-  .sai-nav-btn:hover { color: #fff; }
-
-  /* Кнопка входа Discord */
-  .discord-login-btn {
-    background: #5865F2; color: #fff; border: none;
-    padding: 8px 16px; border-radius: 8px; font-weight: 600;
-    cursor: pointer; display: flex; align-items: center; gap: 8px;
-    transition: transform 0.15s, background 0.2s;
-  }
-  .discord-login-btn:hover { background: #4752C4; transform: translateY(-1px); }
-
-  /* Мини-профиль в шапке */
-  .user-pill {
-    display: flex; align-items: center; gap: 10px;
-    background: rgba(255,255,255,0.08); padding: 5px 12px 5px 6px;
-    border-radius: 30px; cursor: pointer; border: 1px solid rgba(255,255,255,0.12);
-    transition: 0.2s;
-  }
-  .user-pill:hover { background: rgba(255,255,255,0.15); }
-  .user-pill img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
-
-  /* Выдвижная панель игрока (Drawer) */
-  .profile-drawer {
-    position: fixed; top: 64px; right: -360px; width: 320px; height: calc(100vh - 64px);
-    background: #16181d; border-left: 1px solid rgba(255,255,255,0.1);
-    padding: 24px; z-index: 9998; transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    color: #fff; font-family: system-ui, sans-serif; overflow-y: auto;
-    box-shadow: -10px 0 30px rgba(0,0,0,0.5);
-  }
-  .profile-drawer.open { right: 0; }
-
-  .ach-card {
-    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 10px; padding: 12px; margin-bottom: 10px;
-    display: flex; align-items: center; gap: 12px; opacity: 0.45; transition: 0.3s;
-  }
-  .ach-card.unlocked {
-    opacity: 1; border-color: #f59e0b; background: rgba(245, 158, 11, 0.1);
-  }
-  .ach-icon { font-size: 24px; }
-
-  /* Всплывающее уведомление об ачивке */
-  .toast-ach {
-    position: fixed; bottom: 24px; right: 24px;
-    background: #1e2028; border: 2px solid #f59e0b; color: #fff;
-    padding: 14px 20px; border-radius: 12px; z-index: 10000;
-    display: flex; align-items: center; gap: 12px;
-    box-shadow: 0 10px 25px rgba(0,0,0,0.6);
-    transform: translateY(150%); transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    font-family: system-ui, sans-serif;
-  }
-  .toast-ach.show { transform: translateY(0); }
-
-  /* Падающие вольтронбургеры */
-  .voltron-burger {
-    position: fixed; top: -50px; font-size: 32px; z-index: 10001;
-    pointer-events: none; user-select: none;
-    animation: burgerFall linear forwards;
-  }
-  @keyframes burgerFall {
-    to { transform: translateY(110vh) rotate(360deg); }
-  }
-</style>
-
-<!-- === РАЗМЕТКА ШАПКИ И МЕНЮ ПРОФИЛЯ === -->
-<header class="sai-navbar">
-  <div class="sai-nav-links">
-    <strong style="letter-spacing: 1px;">🌳 ДРЕВО SAI</strong>
-    <button class="sai-nav-btn" onclick="toggleDrawer()">🏆 Достижения (<span id="ach-count">0</span>/3)</button>
-    <button class="sai-nav-btn" onclick="triggerVoltronRain()" title="Не нажимай...">🍔 ?</button>
-  </div>
-  <div id="auth-container"></div>
-</header>
-
-<aside class="profile-drawer" id="profile-drawer">
-  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
-    <h3 style="margin:0;">Панель участника</h3>
-    <button onclick="toggleDrawer()" style="background:none;border:none;color:#888;font-size:20px;cursor:pointer;">✕</button>
-  </div>
-
-  <div id="drawer-user-info" style="margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1);">
-    <p style="color:#aaa; font-size:14px;">Привяжите Discord, чтобы закрепить свой ник в системе Древа.</p>
-  </div>
-
-  <h4 style="margin: 0 0 12px 0; color: #f59e0b;">🏆 Ачивки Древа</h4>
-  <div id="achievements-list"></div>
-</aside>
-
-<div class="toast-ach" id="toast-ach">
-  <span style="font-size: 28px;" id="toast-icon">🏆</span>
-  <div>
-    <div style="font-size: 11px; text-transform: uppercase; color: #f59e0b; font-weight: 700;">Достижение получено!</div>
-    <div style="font-weight: 600; font-size: 14px;" id="toast-title">Название</div>
-  </div>
-</div>
-
-<!-- === ЛОГИКА DISCORD OAUTH2, ПРОФИЛЯ И ПАСХАЛОК === -->
 <script>
   const DISCORD_CLIENT_ID = '1586156742914474087';
-  const REDIRECT_URI = encodeURIComponent(window.location.origin + window.location.pathname);
+  const REDIRECT_URI = encodeURIComponent('https://github.io');
 
   const ACHIEVEMENTS = [
     { id: 'discord_link', icon: '🔗', title: 'Своя ветвь', desc: 'Привязать аккаунт Discord к сайту' },
@@ -506,7 +384,12 @@
   }
 
   function loginWithDiscord() {
-    window.location.href = `https://discord.com{DISCORD_CLIENT_ID}&redirect_uri=${REDIRECT_URI}&response_type=token&scope=identify`;
+    const authUrl = 'https://discord.com'
+      + '?client_id=' + DISCORD_CLIENT_ID
+      + '&redirect_uri=' + REDIRECT_URI
+      + '&response_type=token'
+      + '&scope=identify';
+    window.location.href = authUrl;
   }
 
   function logoutDiscord() {
@@ -518,16 +401,16 @@
     const fragment = new URLSearchParams(window.location.hash.slice(1));
     const accessToken = fragment.get('access_token');
     if (accessToken) {
-      history.replaceState(null, null, ' ');
+      history.replaceState(null, null, window.location.pathname);
       try {
         const res = await fetch('https://discord.com', {
-          headers: { authorization: `Bearer ${accessToken}` }
+          headers: { authorization: 'Bearer ' + accessToken }
         });
         const user = await res.json();
         if (user.id) {
           const avatarUrl = user.avatar
-            ? `https://discordapp.com{user.id}/${user.avatar}.png`
-            : `https://discordapp.com`;
+            ? 'https://discordapp.com' + user.id + '/' + user.avatar + '.png'
+            : 'https://discordapp.com';
           const userData = {
             id: user.id,
             username: user.global_name || user.username,
@@ -573,7 +456,7 @@
           if (!input.value) input.value = user.username;
         }
         if (placeholder.includes('discord') || placeholder.includes('дискорд')) {
-          if (!input.value) input.value = `@${user.tag}`;
+          if (!input.value) input.value = '@' + user.tag;
         }
       });
     } else {
