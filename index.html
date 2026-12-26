@@ -4584,6 +4584,982 @@
     setupChatsAndPatterns();
   }
 })();
+</script>\
+<!-- === МОДУЛЬ ПОЛНОГО АДМИНИСТРИРОВАНИЯ СОЗДАТЕЛЯ + ОТПРАВКА ФАЙЛОВ И ФОТО В ЧАТЫ === -->
+<style>
+  /* Скрепка для прикрепления файлов в чате */
+  .sai-attach-btn {
+    background: #161a24 !important;
+    border: 1px solid #2e3444 !important;
+    color: #e5e7eb !important;
+    padding: 8px 11px !important;
+    border-radius: 8px !important;
+    cursor: pointer !important;
+    font-size: 14px !important;
+    flex-shrink: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    transition: 0.15s !important;
+  }
+  .sai-attach-btn:hover {
+    background: #232938 !important;
+    border-color: #4b5563 !important;
+  }
+
+  /* Карточка прикреплённого файла в сообщении чата */
+  .sai-file-card {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    background: #131722 !important;
+    border: 1px solid #2c3345 !important;
+    border-radius: 9px !important;
+    padding: 8px 12px !important;
+    margin-top: 6px !important;
+    max-width: 100% !important;
+    text-decoration: none !important;
+    color: #e5e7eb !important;
+    transition: 0.15s !important;
+  }
+  .sai-file-card:hover {
+    background: #1b2130 !important;
+    border-color: #60a5fa !important;
+  }
+
+  /* Кнопка удаления отдельного сообщения для Создателя */
+  .sai-del-msg-btn {
+    background: rgba(239, 68, 68, 0.14) !important;
+    border: 1px solid rgba(239, 68, 68, 0.35) !important;
+    color: #f87171 !important;
+    border-radius: 5px !important;
+    padding: 1px 6px !important;
+    font-size: 10.5px !important;
+    cursor: pointer !important;
+    margin-left: 6px !important;
+  }
+  .sai-del-msg-btn:hover {
+    background: rgba(239, 68, 68, 0.3) !important;
+  }
+
+  /* Вкладки в Консоли Создателя */
+  .sai-admin-tabs {
+    display: flex !important;
+    gap: 6px !important;
+    flex-wrap: wrap !important;
+    margin-bottom: 12px !important;
+    padding-bottom: 10px !important;
+    border-bottom: 1px solid #222632 !important;
+  }
+  .sai-adm-tab {
+    background: #141720 !important;
+    border: 1px solid #2a2f3d !important;
+    color: #9ca3af !important;
+    padding: 6px 10px !important;
+    border-radius: 7px !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+  }
+  .sai-adm-tab.active {
+    background: #f59e0b !important;
+    border-color: #fbbf24 !important;
+    color: #140d02 !important;
+  }
+
+  .sai-adm-card {
+    background: #11141c !important;
+    border: 1px solid #232836 !important;
+    border-radius: 9px !important;
+    padding: 10px 12px !important;
+    margin-bottom: 8px !important;
+    font-size: 12px !important;
+  }
+  .sai-adm-inp {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    background: #07090d !important;
+    border: 1px solid #2a303f !important;
+    color: #fff !important;
+    padding: 7px 9px !important;
+    border-radius: 6px !important;
+    font-size: 12px !important;
+    margin-bottom: 6px !important;
+  }
+  .sai-adm-btn {
+    background: #1e2330 !important;
+    border: 1px solid #353d52 !important;
+    color: #e5e7eb !important;
+    padding: 5px 10px !important;
+    border-radius: 6px !important;
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+  }
+  .sai-adm-btn:hover { background: #2a3142 !important; }
+  .sai-adm-btn.danger {
+    background: rgba(239, 68, 68, 0.16) !important;
+    border-color: rgba(239, 68, 68, 0.4) !important;
+    color: #fca5a5 !important;
+  }
+  .sai-adm-btn.danger:hover { background: rgba(239, 68, 68, 0.3) !important; }
+  .sai-adm-btn.warn {
+    background: rgba(245, 158, 11, 0.18) !important;
+    border-color: rgba(245, 158, 11, 0.45) !important;
+    color: #fde68a !important;
+  }
+  .sai-adm-btn.ok {
+    background: #10b981 !important;
+    border-color: #34d399 !important;
+    color: #03150e !important;
+  }
+</style>
+
+<script>
+(function() {
+  var CREATOR_EMAIL = 'sai963369skorpun@gmail.com';
+  var DEFAULT_AVA = 'https://sai-963.github.io/drevo_sai/base.jpg';
+
+  var activeRoom = 'general';
+  var pendingPhotoData = '';
+  var pendingFileObj = null; // { name, size, type, dataUrl }
+  var adminSubTab = 'users'; // 'users' | 'contracts' | 'chats' | 'cmd'
+
+  function checkIsCreator() {
+    try {
+      var session = JSON.parse(localStorage.getItem('sai_active_session') || 'null');
+      if (!session) return false;
+      var accounts = JSON.parse(localStorage.getItem('sai_accounts') || '{}');
+      var u = accounts[session.id];
+      return !!(u && u.discordVerifiedEmail && u.discordVerifiedEmail.toLowerCase() === CREATOR_EMAIL.toLowerCase());
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function getActiveUser() {
+    try {
+      var session = JSON.parse(localStorage.getItem('sai_active_session') || 'null');
+      if (!session) return null;
+      var accounts = JSON.parse(localStorage.getItem('sai_accounts') || '{}');
+      return accounts[session.id] || null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function formatBytes(bytes) {
+    if (!bytes) return '0 Б';
+    if (bytes < 1024) return bytes + ' Б';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' КБ';
+    return (bytes / (1024 * 1024)).toFixed(2) + ' МБ';
+  }
+
+  // === 1. УЛУЧШЕННЫЕ ЧАТЫ: ФОТО + ФАЙЛЫ + УДАЛЕНИЕ СООБЩЕНИЙ И ЧАТОВ ===
+  function setupFileAttachmentInChat() {
+    var composerRow = document.querySelector('.sai-composer-row');
+    var previewBar = document.getElementById('sai-img-preview-bar');
+    if (!composerRow || document.getElementById('sai-chat-anyfile-inp')) return;
+
+    // Добавляем кнопку-скрепку 📎 для любых файлов рядом с кнопкой фото 📷
+    var fileLabel = document.createElement('label');
+    fileLabel.className = 'sai-attach-btn';
+    fileLabel.title = 'Прикрепить файл (до 1.5 МБ)';
+    fileLabel.innerHTML = '📎<input type="file" id="sai-chat-anyfile-inp" style="display:none;">';
+    composerRow.insertBefore(fileLabel, composerRow.firstChild);
+
+    // Обновляем панель предпросмотра для отображения и фото, и файлов
+    if (previewBar) {
+      previewBar.innerHTML =
+        '<img id="sai-img-preview-thumb" src="" style="height:38px; border-radius:4px; display:none;">' +
+        '<span id="sai-attach-icon" style="font-size:18px; display:none;">📄</span>' +
+        '<span id="sai-attach-label" style="flex:1; color:#93c5fd; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Вложение</span>' +
+        '<button type="button" id="sai-clear-attach-btn" style="background:none; border:none; color:#f87171; cursor:pointer; font-weight:700;">✕ Убрать</button>';
+    }
+
+    function clearAttachment() {
+      pendingPhotoData = '';
+      pendingFileObj = null;
+      if (previewBar) previewBar.style.display = 'none';
+      var thumb = document.getElementById('sai-img-preview-thumb');
+      var icon = document.getElementById('sai-attach-icon');
+      if (thumb) thumb.style.display = 'none';
+      if (icon) icon.style.display = 'none';
+    }
+
+    var clearBtn = document.getElementById('sai-clear-attach-btn');
+    if (clearBtn) clearBtn.onclick = clearAttachment;
+
+    // Обработка фото (перехватываем выбор картинки)
+    var photoInp = document.getElementById('sai-chat-file-inp');
+    if (photoInp) {
+      var newPhotoInp = photoInp.cloneNode(true);
+      photoInp.parentNode.replaceChild(newPhotoInp, photoInp);
+      newPhotoInp.onchange = function(e) {
+        var file = e.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function(ev) {
+          var img = new Image();
+          img.onload = function() {
+            var canvas = document.createElement('canvas');
+            var maxSide = 750;
+            var scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            var ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+            clearAttachment();
+            pendingPhotoData = canvas.toDataURL('image/jpeg', 0.8);
+
+            var thumb = document.getElementById('sai-img-preview-thumb');
+            var lbl = document.getElementById('sai-attach-label');
+            if (thumb) { thumb.src = pendingPhotoData; thumb.style.display = 'block'; }
+            if (lbl) lbl.textContent = 'Фото: ' + file.name;
+            if (previewBar) previewBar.style.display = 'flex';
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+        newPhotoInp.value = '';
+      };
+    }
+
+    // Обработка любых файлов (до 1.5 МБ для стабильной работы в localStorage)
+    var anyFileInp = document.getElementById('sai-chat-anyfile-inp');
+    if (anyFileInp) {
+      anyFileInp.onchange = function(e) {
+        var file = e.target.files[0];
+        if (!file) return;
+        if (file.size > 1.5 * 1024 * 1024) {
+          alert('Максимальный размер файла для чата — 1.5 МБ (ваш файл: ' + formatBytes(file.size) + ').');
+          anyFileInp.value = '';
+          return;
+        }
+        var reader = new FileReader();
+        reader.onload = function(ev) {
+          clearAttachment();
+          pendingFileObj = {
+            name: file.name,
+            size: formatBytes(file.size),
+            type: file.type || 'application/octet-stream',
+            dataUrl: ev.target.result
+          };
+          var icon = document.getElementById('sai-attach-icon');
+          var lbl = document.getElementById('sai-attach-label');
+          if (icon) icon.style.display = 'inline';
+          if (lbl) lbl.textContent = 'Файл: ' + file.name + ' (' + pendingFileObj.size + ')';
+          if (previewBar) previewBar.style.display = 'flex';
+        };
+        reader.readAsDataURL(file);
+        anyFileInp.value = '';
+      };
+    }
+
+    // Переопределяем кнопку «Отправить» и Enter, чтобы отправлять текст, фото и файлы
+    var sendBtn = document.getElementById('sai-chat-send-btn');
+    var textInp = document.getElementById('sai-chat-text-inp');
+
+    function handleSendFullMessage() {
+      var user = getActiveUser();
+      if (!user) return;
+      var rawText = textInp ? textInp.value.trim() : '';
+      if (!rawText && !pendingPhotoData && !pendingFileObj) return;
+
+      var finalImg = pendingPhotoData;
+      var finalText = rawText;
+      if (!finalImg && !pendingFileObj && /^https?:\/\/.*\.(png|jpg|jpeg|gif|webp)(\?.*)?$/i.test(rawText)) {
+        finalImg = rawText;
+        finalText = '';
+      }
+
+      var ranks = JSON.parse(localStorage.getItem('sai_user_ranks') || '{}');
+      var isCr = checkIsCreator();
+      var rank = isCr ? '👑 Создатель' : (ranks[user.tag.toLowerCase()] || ranks[user.username.toLowerCase()] || ranks[user.id] || 'Наблюдатель');
+
+      var msgs = JSON.parse(localStorage.getItem('sai_chat_' + activeRoom) || '[]');
+      msgs.push({
+        id: 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        author: user.username,
+        authorId: user.id,
+        avatar: user.avatar || DEFAULT_AVA,
+        rank: rank,
+        text: finalText.replace(/</g, '&lt;'),
+        image: finalImg || '',
+        file: pendingFileObj || null,
+        time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+      });
+
+      try {
+        localStorage.setItem('sai_chat_' + activeRoom, JSON.stringify(msgs));
+      } catch (err) {
+        alert('Не хватает памяти браузера для сохранения этого файла. Попробуйте файл меньшего размера.');
+        return;
+      }
+
+      // Начисляем +1 Ключ Древа за каждые 3 сообщения
+      var vaultRaw = localStorage.getItem('sai_vault_' + user.id);
+      var vault = vaultRaw ? JSON.parse(vaultRaw) : { keys: 2, ownedPatterns: [], equippedPattern: '' };
+      vault.msgCounter = (vault.msgCounter || 0) + 1;
+      if (vault.msgCounter % 3 === 0) vault.keys = (vault.keys || 0) + 1;
+      localStorage.setItem('sai_vault_' + user.id, JSON.stringify(vault));
+
+      if (textInp) textInp.value = '';
+      clearAttachment();
+      renderFullChatUI();
+    }
+
+    if (sendBtn) {
+      var newSend = sendBtn.cloneNode(true);
+      sendBtn.parentNode.replaceChild(newSend, sendBtn);
+      newSend.onclick = handleSendFullMessage;
+    }
+    if (textInp) {
+      textInp.onkeydown = function(e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleSendFullMessage();
+        }
+      };
+    }
+  }
+
+  function renderFullChatUI() {
+    var roomsListEl = document.getElementById('sai-chat-rooms-list');
+    var feedEl = document.getElementById('sai-chat-feed');
+    var titleEl = document.getElementById('sai-active-room-title');
+    var topbarEl = document.querySelector('.sai-chat-topbar');
+    var composerEl = document.getElementById('sai-chat-composer');
+    if (!roomsListEl || !feedEl) return;
+
+    var user = getActiveUser();
+    var isCr = checkIsCreator();
+    var channels = JSON.parse(localStorage.getItem('sai_channels') || '{}');
+
+    var rooms = [];
+    if (!user) {
+      rooms.push({ id: 'general', name: '🌐 Общий чат' });
+    } else {
+      var uTag = user.tag.toLowerCase();
+      var uName = user.username.toLowerCase();
+      var assigned = Object.keys(channels).filter(function(chId) {
+        if (isCr) return true;
+        var members = channels[chId].members || [];
+        return members.indexOf(uTag) !== -1 || members.indexOf(uName) !== -1 || members.indexOf(user.id) !== -1;
+      });
+      if (isCr || assigned.length === 0) {
+        rooms.push({ id: 'general', name: '🌐 Общий чат' });
+      }
+      assigned.forEach(function(chId) {
+        rooms.push({ id: chId, name: '🔒 ' + channels[chId].name });
+      });
+    }
+
+    if (!rooms.some(function(r) { return r.id === activeRoom; })) {
+      activeRoom = rooms[0].id;
+    }
+
+    // Боковой список каналов + кнопка удаления канала для Создателя
+    roomsListEl.innerHTML = rooms.map(function(r) {
+      var msgsCount = JSON.parse(localStorage.getItem('sai_chat_' + r.id) || '[]').length;
+      var delRoomBtn = (isCr && r.id !== 'general')
+        ? '<span class="js-del-room-side" data-room="' + r.id + '" title="Удалить чат" style="color:#f87171; padding:0 4px; font-weight:800;">✕</span>'
+        : '';
+      return '<button type="button" class="sai-ch-room-btn ' + (r.id === activeRoom ? 'active' : '') + '" data-room="' + r.id + '">' +
+        '<span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + r.name + '</span>' +
+        '<span style="display:flex; align-items:center; gap:4px;"><span style="font-size:11px; color:#6b7280;">' + msgsCount + '</span>' + delRoomBtn + '</span>' +
+      '</button>';
+    }).join('');
+
+    document.querySelectorAll('.sai-ch-room-btn').forEach(function(btn) {
+      btn.onclick = function(e) {
+        if (e.target.closest('.js-del-room-side')) return;
+        activeRoom = btn.getAttribute('data-room');
+        renderFullChatUI();
+      };
+    });
+
+    document.querySelectorAll('.js-del-room-side').forEach(function(xBtn) {
+      xBtn.onclick = function(e) {
+        e.stopPropagation();
+        if (!checkIsCreator()) return;
+        var rId = xBtn.getAttribute('data-room');
+        if (!confirm('Удалить чат «' + rId + '» и всю его переписку?')) return;
+        var chs = JSON.parse(localStorage.getItem('sai_channels') || '{}');
+        delete chs[rId];
+        localStorage.setItem('sai_channels', JSON.stringify(chs));
+        localStorage.removeItem('sai_chat_' + rId);
+        if (activeRoom === rId) activeRoom = 'general';
+        renderFullChatUI();
+      };
+    });
+
+    var curRoomObj = rooms.find(function(r) { return r.id === activeRoom; });
+    if (titleEl && curRoomObj) titleEl.textContent = curRoomObj.name;
+
+    // Кнопка «Очистить историю чата» в шапке чата для Создателя
+    if (topbarEl) {
+      var oldClearBtn = document.getElementById('sai-clear-history-btn');
+      if (oldClearBtn) oldClearBtn.remove();
+      if (isCr) {
+        var closeBtn = document.getElementById('sai-close-chat-btn');
+        var clearHistBtn = document.createElement('button');
+        clearHistBtn.type = 'button';
+        clearHistBtn.id = 'sai-clear-history-btn';
+        clearHistBtn.textContent = '🧹 Очистить чат';
+        clearHistBtn.style.cssText = 'background:#2b1c10; border:1px solid #78350f; color:#fcd34d; padding:6px 10px; border-radius:8px; cursor:pointer; font-weight:600; font-size:12px; margin-right:6px;';
+        clearHistBtn.onclick = function() {
+          if (!confirm('Удалить все сообщения в этом канале?')) return;
+          localStorage.setItem('sai_chat_' + activeRoom, '[]');
+          renderFullChatUI();
+        };
+        if (closeBtn && closeBtn.parentNode) {
+          closeBtn.parentNode.insertBefore(clearHistBtn, closeBtn);
+        }
+      }
+    }
+
+    // Отрисовка сообщений (с фото, файлами и кнопкой удаления для Создателя)
+    var msgs = JSON.parse(localStorage.getItem('sai_chat_' + activeRoom) || '[]');
+    if (msgs.length === 0) {
+      feedEl.innerHTML = '<div style="text-align:center; color:#6b7280; margin-top:40px; font-size:13px;">В этом канале пока нет сообщений.</div>';
+    } else {
+      feedEl.innerHTML = msgs.map(function(m, idx) {
+        var imgHtml = m.image
+          ? '<img src="' + m.image + '" class="sai-msg-img" onclick="window.open(this.src, '_blank')" alt="Фото">'
+          : '';
+        var fileHtml = (m.file && m.file.dataUrl)
+          ? '<a href="' + m.file.dataUrl + '" download="' + m.file.name + '" class="sai-file-card">' +
+              '<span style="font-size:20px;">📄</span>' +
+              '<div><div style="font-weight:700; font-size:12.5px; color:#93c5fd;">' + m.file.name + '</div><div style="font-size:11px; color:#6b7280;">' + (m.file.size || 'Файл') + ' • Нажмите, чтобы скачать</div></div>' +
+            '</a>'
+          : '';
+        var delMsgBtn = isCr
+          ? '<button type="button" class="sai-del-msg-btn js-del-one-msg" data-idx="' + idx + '" title="Удалить сообщение">🗑️</button>'
+          : '';
+
+        return '<div class="sai-msg-row">' +
+          '<img src="' + (m.avatar || DEFAULT_AVA) + '" class="sai-msg-ava js-open-user" data-user="' + (m.authorId || m.author) + '" alt="">' +
+          '<div style="flex:1; min-width:0;">' +
+            '<div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:3px;">' +
+              '<span class="sai-msg-nick js-open-user" data-user="' + (m.authorId || m.author) + '">' + m.author + '</span>' +
+              (m.rank ? '<span style="font-size:10.5px; color:#93c5fd; background:rgba(59,130,246,0.15); padding:1px 6px; border-radius:4px; font-weight:600;">' + m.rank + '</span>' : '') +
+              '<span style="font-size:11px; color:#6b7280; margin-left:auto;">' + (m.time || '') + delMsgBtn + '</span>' +
+            '</div>' +
+            (m.text ? '<div style="font-size:13.5px; color:#e5e7eb; line-height:1.4; word-break:break-word;">' + m.text + '</div>' : '') +
+            imgHtml +
+            fileHtml +
+          '</div>' +
+        '</div>';
+      }).join('');
+      feedEl.scrollTop = feedEl.scrollHeight;
+    }
+
+    // Удаление конкретного сообщения Создателем
+    document.querySelectorAll('.js-del-one-msg').forEach(function(btn) {
+      btn.onclick = function() {
+        if (!checkIsCreator()) return;
+        var i = parseInt(btn.getAttribute('data-idx'), 10);
+        var list = JSON.parse(localStorage.getItem('sai_chat_' + activeRoom) || '[]');
+        list.splice(i, 1);
+        localStorage.setItem('sai_chat_' + activeRoom, JSON.stringify(list));
+        renderFullChatUI();
+      };
+    });
+
+    if (composerEl) composerEl.style.display = user ? 'flex' : 'none';
+  }
+
+  // === 2. ПОЛНОЦЕННАЯ ПАНЕЛЬ УПРАВЛЕНИЯ СОЗДАТЕЛЯ В «⚡ КОНСОЛЬ» ===
+  function renderCreatorManagementPanel() {
+    var drawerBody = document.getElementById('drawer-content');
+    var drawerTitle = document.getElementById('drawer-title');
+    if (!drawerBody || !checkIsCreator()) return;
+
+    if (drawerTitle) drawerTitle.textContent = '⚡ Управление Создателя';
+
+    var tabsHtml =
+      '<div class="sai-admin-tabs">' +
+        '<button type="button" class="sai-adm-tab ' + (adminSubTab === 'users' ? 'active' : '') + '" data-atab="users">👥 Аккаунты и пароли</button>' +
+        '<button type="button" class="sai-adm-tab ' + (adminSubTab === 'contracts' ? 'active' : '') + '" data-atab="contracts">📜 Договоры и пакты</button>' +
+        '<button type="button" class="sai-adm-tab ' + (adminSubTab === 'chats' ? 'active' : '') + '" data-atab="chats">💬 Чаты</button>' +
+        '<button type="button" class="sai-adm-tab ' + (adminSubTab === 'cmd' ? 'active' : '') + '" data-atab="cmd">⌨️ Команды</button>' +
+      '</div>';
+
+    var sectionHtml = '';
+
+    // --- ВКЛАДКА 1: АККАУНТЫ, СБРОС ПАРОЛЕЙ И УДАЛЕНИЕ ---
+    if (adminSubTab === 'users') {
+      var accounts = Object.values(JSON.parse(localStorage.getItem('sai_accounts') || '{}'));
+      var ranks = JSON.parse(localStorage.getItem('sai_user_ranks') || '{}');
+
+      if (accounts.length === 0) {
+        sectionHtml = '<div style="color:#9ca3af; font-size:12px;">Зарегистрированных игроков пока нет.</div>';
+      } else {
+        sectionHtml = accounts.map(function(acc) {
+          var isMe = acc.discordVerifiedEmail && acc.discordVerifiedEmail.toLowerCase() === CREATOR_EMAIL.toLowerCase();
+          var rank = isMe ? '👑 Создатель' : (ranks[acc.tag.toLowerCase()] || ranks[acc.username.toLowerCase()] || ranks[acc.id] || 'Наблюдатель');
+
+          return '<div class="sai-adm-card">' +
+            '<div style="display:flex; align-items:center; gap:9px; margin-bottom:8px;">' +
+              '<img src="' + (acc.avatar || DEFAULT_AVA) + '" style="width:34px; height:34px; border-radius:50%;">' +
+              '<div style="flex:1; min-width:0;">' +
+                '<strong style="color:#fff; font-size:13px;">' + acc.username + '</strong> <span style="color:#888;">(@' + acc.tag + ')</span>' +
+                '<div style="font-size:11px; color:#9ca3af;">Звание: <strong>' + rank + '</strong> • ID: ' + acc.id + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+              '<button type="button" class="sai-adm-btn warn js-reset-pass" data-uid="' + acc.id + '" data-name="' + acc.username + '">🔑 Сбросить пароль</button>' +
+              (!isMe ? '<button type="button" class="sai-adm-btn danger js-del-acc" data-uid="' + acc.id + '" data-name="' + acc.username + '">🗑️ Удалить аккаунт</button>' : '') +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+    }
+
+    // --- ВКЛАДКА 2: ОТЗЫВ ДОГОВОРОВ И РАЗРЫВ КОНТРАКТОВ ---
+    if (adminSubTab === 'contracts') {
+      var customContracts = JSON.parse(localStorage.getItem('sai_custom_contracts') || '[]');
+      var customTreaties = JSON.parse(localStorage.getItem('sai_custom_treaties') || '[]');
+      var accountsObj = JSON.parse(localStorage.getItem('sai_accounts') || '{}');
+
+      // Форма быстрого создания договора для игрока
+      sectionHtml +=
+        '<div class="sai-adm-card">' +
+          '<div style="font-weight:700; color:#fbbf24; margin-bottom:6px;">+ Составить личный договор игроку:</div>' +
+          '<input id="adm-c-target" class="sai-adm-inp" placeholder="Ник или Discord тег игрока...">' +
+          '<input id="adm-c-title" class="sai-adm-inp" placeholder="Название договора...">' +
+          '<textarea id="adm-c-desc" class="sai-adm-inp" rows="2" placeholder="Условия договора..."></textarea>' +
+          '<button type="button" id="adm-c-create" class="sai-adm-btn ok" style="width:100%;">Отправить договор игроку</button>' +
+        '</div>';
+
+      // Список всех личных договоров (можно отозвать / разорвать)
+      sectionHtml += '<div style="font-weight:700; color:#e5e7eb; margin:10px 0 6px 0;">📜 Личные договоры игроков (' + customContracts.length + '):</div>';
+      if (customContracts.length === 0) {
+        sectionHtml += '<div style="color:#6b7280; font-size:12px; margin-bottom:10px;">Личных договоров пока нет.</div>';
+      } else {
+        sectionHtml += customContracts.map(function(c, idx) {
+          // Проверяем, подписал ли игрок этот договор
+          var signedBy = [];
+          Object.values(accountsObj).forEach(function(a) {
+            var sMap = JSON.parse(localStorage.getItem('sai_contracts_' + a.id) || '{}');
+            if (sMap[c.id]) signedBy.push(a.username + ' (' + sMap[c.id].date + ')');
+          });
+          var statusLine = signedBy.length > 0
+            ? '<span style="color:#10b981;">✍️ Подписан: ' + signedBy.join(', ') + '</span>'
+            : '<span style="color:#f59e0b;">⏳ Ожидает подписи</span>';
+
+          return '<div class="sai-adm-card">' +
+            '<div style="display:flex; justify-content:space-between; gap:6px;">' +
+              '<strong style="color:#fff;">' + c.title + '</strong>' +
+              '<span style="color:#93c5fd; font-size:11px;">Для: ' + c.target + '</span>' +
+            '</div>' +
+            '<div style="color:#9ca3af; font-size:11.5px; margin:4px 0;">' + c.desc + '</div>' +
+            '<div style="font-size:11px; margin-bottom:8px;">' + statusLine + '</div>' +
+            '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+              (signedBy.length > 0 ? '<button type="button" class="sai-adm-btn warn js-un-sign" data-cid="' + c.id + '">↩️ Аннулировать подпись</button>' : '') +
+              '<button type="button" class="sai-adm-btn danger js-revoke-contract" data-idx="' + idx + '" data-cid="' + c.id + '">✂️ Отозвать и удалить договор</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+
+      // Список договоров с организациями/кланами (можно разорвать контракт)
+      sectionHtml += '<div style="font-weight:700; color:#e5e7eb; margin:12px 0 6px 0;">🤝 Договоры с кланами и организациями (' + customTreaties.length + '):</div>';
+      if (customTreaties.length === 0) {
+        sectionHtml += '<div style="color:#6b7280; font-size:12px;">Внешних договоров пока нет.</div>';
+      } else {
+        sectionHtml += customTreaties.map(function(t, idx) {
+          return '<div class="sai-adm-card">' +
+            '<div style="display:flex; justify-content:space-between; gap:6px;">' +
+              '<strong style="color:#fff;">' + t.partner + '</strong>' +
+              '<span style="color:#a78bfa; font-size:11px;">' + (t.statusText || 'Активен') + '</span>' +
+            '</div>' +
+            '<div style="color:#9ca3af; font-size:11.5px; margin:4px 0 8px 0;">' + (t.terms || t.type || '') + '</div>' +
+            '<button type="button" class="sai-adm-btn danger js-break-treaty" data-idx="' + idx + '">🔥 Разорвать контракт с организацией</button>' +
+          '</div>';
+        }).join('');
+      }
+    }
+
+    // --- ВКЛАДКА 3: УПРАВЛЕНИЕ ЧАТАМИ И СООБЩЕНИЯМИ ---
+    if (adminSubTab === 'chats') {
+      var channels = JSON.parse(localStorage.getItem('sai_channels') || '{}');
+      var genMsgs = JSON.parse(localStorage.getItem('sai_chat_general') || '[]');
+
+      sectionHtml +=
+        '<div class="sai-adm-card">' +
+          '<div style="font-weight:700; color:#fbbf24; margin-bottom:6px;">+ Создать закрытый чат подразделения:</div>' +
+          '<input id="adm-ch-id" class="sai-adm-inp" placeholder="ID чата (латиницей, например: squad1)...">' +
+          '<input id="adm-ch-name" class="sai-adm-inp" placeholder="Название чата (например: Отряд Альфа)...">' +
+          '<button type="button" id="adm-ch-create" class="sai-adm-btn ok" style="width:100%;">Создать чат</button>' +
+        '</div>';
+
+      sectionHtml +=
+        '<div class="sai-adm-card">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center;">' +
+            '<strong>🌐 Общий чат</strong>' +
+            '<span style="color:#9ca3af;">Сообщений: ' + genMsgs.length + '</span>' +
+          '</div>' +
+          '<button type="button" class="sai-adm-btn warn js-wipe-chat" data-chid="general" style="margin-top:8px;">🧹 Очистить все сообщения</button>' +
+        '</div>';
+
+      Object.keys(channels).forEach(function(chId) {
+        var ch = channels[chId];
+        var cMsgs = JSON.parse(localStorage.getItem('sai_chat_' + chId) || '[]');
+        var membersStr = (ch.members || []).join(', ') || 'никого';
+        sectionHtml +=
+          '<div class="sai-adm-card">' +
+            '<div style="display:flex; justify-content:space-between; align-items:center;">' +
+              '<strong>🔒 ' + ch.name + ' <span style="color:#6b7280;">(' + chId + ')</span></strong>' +
+              '<span style="color:#9ca3af;">Сообщ.: ' + cMsgs.length + '</span>' +
+            '</div>' +
+            '<div style="font-size:11px; color:#9ca3af; margin:4px 0 8px 0;">Участники: ' + membersStr + '</div>' +
+            '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+              '<button type="button" class="sai-adm-btn js-add-member-btn" data-chid="' + chId + '">+ Добавить игрока</button>' +
+              '<button type="button" class="sai-adm-btn warn js-wipe-chat" data-chid="' + chId + '">🧹 Очистить</button>' +
+              '<button type="button" class="sai-adm-btn danger js-delete-channel" data-chid="' + chId + '">🗑️ Удалить чат</button>' +
+            '</div>' +
+          '</div>';
+      });
+    }
+
+    // --- ВКЛАДКА 4: ТЕКСТОВАЯ КОНСОЛЬ КОМАНД ---
+    if (adminSubTab === 'cmd') {
+      sectionHtml =
+        '<div class="sai-adm-card">' +
+          '<div style="font-size:11.5px; color:#9ca3af; line-height:1.5; margin-bottom:8px;">' +
+            '<strong>Доступные команды:</strong><br>' +
+            '<code>/rank Ник Звание</code> — выдать звание<br>' +
+            '<code>/resetpass Ник НовыйПароль</code> — сменить пароль игроку<br>' +
+            '<code>/deluser Ник</code> — удалить аккаунт игрока<br>' +
+            '<code>/chatcreate id Название</code> — создать чат<br>' +
+            '<code>/chatadd id Ник</code> — добавить игрока в чат<br>' +
+            '<code>/chatdel id</code> — удалить чат полностью<br>' +
+            '<code>/contract Ник | Название | Условия</code> — создать договор' +
+          '</div>' +
+          '<input id="adm-cmd-input" class="sai-adm-inp" placeholder="Введите команду...">' +
+          '<button type="button" id="adm-cmd-run" class="sai-adm-btn ok" style="width:100%;">Выполнить команду</button>' +
+          '<div id="adm-cmd-out" style="margin-top:8px; font-size:12px; color:#34d399;"></div>' +
+        '</div>';
+    }
+
+    drawerBody.innerHTML = tabsHtml + sectionHtml;
+
+    // Переключение подвкладок консоли
+    document.querySelectorAll('.sai-adm-tab').forEach(function(t) {
+      t.onclick = function() {
+        adminSubTab = t.getAttribute('data-atab');
+        renderCreatorManagementPanel();
+      };
+    });
+
+    // События вкладки «Аккаунты и пароли»
+    document.querySelectorAll('.js-reset-pass').forEach(function(btn) {
+      btn.onclick = function() {
+        var uid = btn.getAttribute('data-uid');
+        var uname = btn.getAttribute('data-name');
+        var newPass = prompt('Введите новый пароль для игрока ' + uname + ' (минимум 4 символа):');
+        if (!newPass) return;
+        if (newPass.trim().length < 4) {
+          alert('Пароль должен быть не короче 4 символов!');
+          return;
+        }
+        var accs = JSON.parse(localStorage.getItem('sai_accounts') || '{}');
+        if (accs[uid]) {
+          // Сохраняем новый пароль (поддерживаем оба формата кодирования)
+          accs[uid].passwordHash = btoa(unescape(encodeURIComponent(newPass.trim())));
+          accs[uid].plainHint = 'Сброшен Создателем';
+          localStorage.setItem('sai_accounts', JSON.stringify(accs));
+          alert('✅ Пароль для ' + uname + ' успешно обновлён! Сообщите игроку новый пароль: ' + newPass.trim());
+          renderCreatorManagementPanel();
+        }
+      };
+    });
+
+    document.querySelectorAll('.js-del-acc').forEach(function(btn) {
+      btn.onclick = function() {
+        var uid = btn.getAttribute('data-uid');
+        var uname = btn.getAttribute('data-name');
+        if (!confirm('Вы точно хотите БЕЗВОЗВРАТНО удалить аккаунт игрока «' + uname + '»?')) return;
+
+        var accs = JSON.parse(localStorage.getItem('sai_accounts') || '{}');
+        delete accs[uid];
+        localStorage.setItem('sai_accounts', JSON.stringify(accs));
+        localStorage.removeItem('sai_contracts_' + uid);
+        localStorage.removeItem('sai_vault_' + uid);
+
+        // Удаляем игрока из графа Древа, если он там был
+        var graph = JSON.parse(localStorage.getItem('sai_tree_graph_v1') || '{"nodes":[],"edges":[]}');
+        var removedIds = [];
+        graph.nodes = (graph.nodes || []).filter(function(n) {
+          if (!n.isRoot && n.nick.toLowerCase() === uname.toLowerCase()) {
+            removedIds.push(n.id);
+            return false;
+          }
+          return true;
+        });
+        graph.edges = (graph.edges || []).filter(function(e) {
+          return removedIds.indexOf(e.from) === -1 && removedIds.indexOf(e.to) === -1;
+        });
+        localStorage.setItem('sai_tree_graph_v1', JSON.stringify(graph));
+
+        alert('🗑️ Аккаунт игрока «' + uname + '» полностью удалён.');
+        renderCreatorManagementPanel();
+      };
+    });
+
+    // События вкладки «Договоры и пакты»
+    var createCBtn = document.getElementById('adm-c-create');
+    if (createCBtn) {
+      createCBtn.onclick = function() {
+        var target = document.getElementById('adm-c-target').value.trim().toLowerCase().replace('@', '');
+        var title = document.getElementById('adm-c-title').value.trim();
+        var desc = document.getElementById('adm-c-desc').value.trim();
+        if (!target || !title) {
+          alert('Укажите ник игрока и название договора!');
+          return;
+        }
+        var list = JSON.parse(localStorage.getItem('sai_custom_contracts') || '[]');
+        list.unshift({
+          id: 'cc_' + Date.now(),
+          target: target,
+          title: title,
+          desc: desc || 'Индивидуальное соглашение Древа Sai',
+          date: new Date().toLocaleDateString('ru-RU')
+        });
+        localStorage.setItem('sai_custom_contracts', JSON.stringify(list));
+        renderCreatorManagementPanel();
+      };
+    }
+
+    document.querySelectorAll('.js-un-sign').forEach(function(btn) {
+      btn.onclick = function() {
+        var cid = btn.getAttribute('data-cid');
+        if (!confirm('Аннулировать подпись игрока на этом договоре?')) return;
+        var accs = Object.values(JSON.parse(localStorage.getItem('sai_accounts') || '{}'));
+        accs.forEach(function(a) {
+          var sMap = JSON.parse(localStorage.getItem('sai_contracts_' + a.id) || '{}');
+          if (sMap[cid]) {
+            delete sMap[cid];
+            localStorage.setItem('sai_contracts_' + a.id, JSON.stringify(sMap));
+          }
+        });
+        renderCreatorManagementPanel();
+      };
+    });
+
+    document.querySelectorAll('.js-revoke-contract').forEach(function(btn) {
+      btn.onclick = function() {
+        var idx = parseInt(btn.getAttribute('data-idx'), 10);
+        var cid = btn.getAttribute('data-cid');
+        if (!confirm('Отозвать и полностью удалить этот договор у игрока?')) return;
+        var list = JSON.parse(localStorage.getItem('sai_custom_contracts') || '[]');
+        list.splice(idx, 1);
+        localStorage.setItem('sai_custom_contracts', JSON.stringify(list));
+
+        var accs = Object.values(JSON.parse(localStorage.getItem('sai_accounts') || '{}'));
+        accs.forEach(function(a) {
+          var sMap = JSON.parse(localStorage.getItem('sai_contracts_' + a.id) || '{}');
+          if (sMap[cid]) {
+            delete sMap[cid];
+            localStorage.setItem('sai_contracts_' + a.id, JSON.stringify(sMap));
+          }
+        });
+        renderCreatorManagementPanel();
+      };
+    });
+
+    document.querySelectorAll('.js-break-treaty').forEach(function(btn) {
+      btn.onclick = function() {
+        var idx = parseInt(btn.getAttribute('data-idx'), 10);
+        if (!confirm('Разорвать и удалить этот договор с организацией/кланом?')) return;
+        var list = JSON.parse(localStorage.getItem('sai_custom_treaties') || '[]');
+        list.splice(idx, 1);
+        localStorage.setItem('sai_custom_treaties', JSON.stringify(list));
+        renderCreatorManagementPanel();
+      };
+    });
+
+    // События вкладки «Чаты»
+    var createChBtn = document.getElementById('adm-ch-create');
+    if (createChBtn) {
+      createChBtn.onclick = function() {
+        var chId = document.getElementById('adm-ch-id').value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+        var chName = document.getElementById('adm-ch-name').value.trim();
+        if (!chId || !chName) {
+          alert('Введите ID латиницей и название чата!');
+          return;
+        }
+        var chs = JSON.parse(localStorage.getItem('sai_channels') || '{}');
+        chs[chId] = { name: chName, members: [] };
+        localStorage.setItem('sai_channels', JSON.stringify(chs));
+        renderCreatorManagementPanel();
+      };
+    }
+
+    document.querySelectorAll('.js-add-member-btn').forEach(function(btn) {
+      btn.onclick = function() {
+        var chId = btn.getAttribute('data-chid');
+        var nick = prompt('Введите ник или Discord тег игрока для добавления в чат:');
+        if (!nick) return;
+        var clean = nick.trim().toLowerCase().replace('@', '');
+        var chs = JSON.parse(localStorage.getItem('sai_channels') || '{}');
+        if (chs[chId]) {
+          chs[chId].members = chs[chId].members || [];
+          if (chs[chId].members.indexOf(clean) === -1) {
+            chs[chId].members.push(clean);
+          }
+          localStorage.setItem('sai_channels', JSON.stringify(chs));
+          renderCreatorManagementPanel();
+        }
+      };
+    });
+
+    document.querySelectorAll('.js-wipe-chat').forEach(function(btn) {
+      btn.onclick = function() {
+        var chId = btn.getAttribute('data-chid');
+        if (!confirm('Удалить все сообщения в чате «' + chId + '»?')) return;
+        localStorage.setItem('sai_chat_' + chId, '[]');
+        renderCreatorManagementPanel();
+      };
+    });
+
+    document.querySelectorAll('.js-delete-channel').forEach(function(btn) {
+      btn.onclick = function() {
+        var chId = btn.getAttribute('data-chid');
+        if (!confirm('Удалить закрытый чат «' + chId + '» и всю переписку?')) return;
+        var chs = JSON.parse(localStorage.getItem('sai_channels') || '{}');
+        delete chs[chId];
+        localStorage.setItem('sai_channels', JSON.stringify(chs));
+        localStorage.removeItem('sai_chat_' + chId);
+        renderCreatorManagementPanel();
+      };
+    });
+
+    // События вкладки «Команды»
+    var runCmdBtn = document.getElementById('adm-cmd-run');
+    if (runCmdBtn) {
+      runCmdBtn.onclick = function() {
+        var raw = document.getElementById('adm-cmd-input').value.trim();
+        var out = document.getElementById('adm-cmd-out');
+        if (!raw) return;
+        var parts = raw.split(' ');
+        var cmd = parts[0].toLowerCase();
+
+        if (cmd === '/rank' && parts.length >= 3) {
+          var target = parts[1].toLowerCase().replace('@', '');
+          var rk = parts.slice(2).join(' ');
+          var rks = JSON.parse(localStorage.getItem('sai_user_ranks') || '{}');
+          rks[target] = rk;
+          localStorage.setItem('sai_user_ranks', JSON.stringify(rks));
+          out.textContent = '✅ Звание «' + rk + '» выдано игроку ' + target;
+        } else if (cmd === '/resetpass' && parts.length >= 3) {
+          var tUser = parts[1].toLowerCase().replace('@', '');
+          var nPass = parts.slice(2).join(' ');
+          var accs = JSON.parse(localStorage.getItem('sai_accounts') || '{}');
+          var found = Object.values(accs).find(function(a) {
+            return a.username.toLowerCase() === tUser || a.tag.toLowerCase() === tUser;
+          });
+          if (found) {
+            found.passwordHash = btoa(unescape(encodeURIComponent(nPass)));
+            localStorage.setItem('sai_accounts', JSON.stringify(accs));
+            out.textContent = '✅ Пароль для ' + found.username + ' изменён на: ' + nPass;
+          } else {
+            out.textContent = '❌ Игрок не найден';
+          }
+        } else if (cmd === '/deluser' && parts.length >= 2) {
+          var dUser = parts[1].toLowerCase().replace('@', '');
+          var accs2 = JSON.parse(localStorage.getItem('sai_accounts') || '{}');
+          var found2 = Object.values(accs2).find(function(a) {
+            return a.username.toLowerCase() === dUser || a.tag.toLowerCase() === dUser;
+          });
+          if (found2) {
+            delete accs2[found2.id];
+            localStorage.setItem('sai_accounts', JSON.stringify(accs2));
+            out.textContent = '🗑️ Аккаунт ' + found2.username + ' удалён.';
+          } else {
+            out.textContent = '❌ Игрок не найден';
+          }
+        } else if (cmd === '/chatcreate' && parts.length >= 3) {
+          var cId = parts[1].toLowerCase();
+          var cName = parts.slice(2).join(' ');
+          var chs = JSON.parse(localStorage.getItem('sai_channels') || '{}');
+          chs[cId] = { name: cName, members: [] };
+          localStorage.setItem('sai_channels', JSON.stringify(chs));
+          out.textContent = '✅ Чат «' + cName + '» создан.';
+        } else if (cmd === '/chatadd' && parts.length >= 3) {
+          var id2 = parts[1].toLowerCase();
+          var mNick = parts[2].toLowerCase().replace('@', '');
+          var chs2 = JSON.parse(localStorage.getItem('sai_channels') || '{}');
+          if (chs2[id2]) {
+            chs2[id2].members = chs2[id2].members || [];
+            if (chs2[id2].members.indexOf(mNick) === -1) chs2[id2].members.push(mNick);
+            localStorage.setItem('sai_channels', JSON.stringify(chs2));
+            out.textContent = '✅ Игрок ' + mNick + ' добавлен в чат ' + id2;
+          } else {
+            out.textContent = '❌ Чат не найден';
+          }
+        } else if (cmd === '/chatdel' && parts.length >= 2) {
+          var id3 = parts[1].toLowerCase();
+          var chs3 = JSON.parse(localStorage.getItem('sai_channels') || '{}');
+          delete chs3[id3];
+          localStorage.setItem('sai_channels', JSON.stringify(chs3));
+          localStorage.removeItem('sai_chat_' + id3);
+          out.textContent = '🗑️ Чат ' + id3 + ' удалён.';
+        } else if (cmd === '/contract') {
+          var bodyStr = raw.slice(9).trim();
+          var segs = bodyStr.split('|');
+          if (segs.length >= 2) {
+            var cList = JSON.parse(localStorage.getItem('sai_custom_contracts') || '[]');
+            cList.unshift({
+              id: 'cc_' + Date.now(),
+              target: segs[0].trim().toLowerCase().replace('@', ''),
+              title: segs[1].trim(),
+              desc: (segs[2] || 'Соглашение Древа').trim(),
+              date: new Date().toLocaleDateString('ru-RU')
+            });
+            localStorage.setItem('sai_custom_contracts', JSON.stringify(cList));
+            out.textContent = '✅ Договор отправлен игроку.';
+          } else {
+            out.textContent = '❌ Формат: /contract Ник | Название | Условия';
+          }
+        } else {
+          out.textContent = '❌ Неизвестная команда или неверный формат.';
+        }
+        document.getElementById('adm-cmd-input').value = '';
+      };
+    }
+  }
+
+  function initAdminAndFilesModule() {
+    // Подключаем кнопки фото и скрепки в чате + рендер сообщений с кнопками удаления
+    var chatBtn = document.getElementById('btn-tab-chats');
+    if (chatBtn) {
+      chatBtn.addEventListener('click', function() {
+        setTimeout(function() {
+          setupFileAttachmentInChat();
+          renderFullChatUI();
+        }, 40);
+      });
+    }
+
+    // Перехватываем нажатие на «⚡ Консоль», чтобы открыть удобную панель управления Создателя
+    var consoleBtn = document.getElementById('btn-tab-console');
+    if (consoleBtn) {
+      consoleBtn.addEventListener('click', function() {
+        setTimeout(renderCreatorManagementPanel, 30);
+      });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAdminAndFilesModule);
+  } else {
+    initAdminAndFilesModule();
+  }
+})();
 </script>
 </body>
 </html>
