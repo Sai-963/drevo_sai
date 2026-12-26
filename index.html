@@ -1356,9 +1356,8 @@
   }
 })();
 </script>
-<!-- === МОДУЛЬ СЕРОГО ДЕРЕВА И ФИКС ЩЕЛИ В ШАПКЕ (ДОБАВИТЬ ПОСЛЕ ОСНОВНОГО СКРИПТА) === -->
+<!-- === МОДУЛЬ ДЕРЕВА (ЧЁРНЫЙ ФОН + РЕАЛИСТИЧНЫЙ СИЛУЭТ ДЕРЕВА) === -->
 <style>
-  /* Жестко убираем любые пиксельные щели вокруг шапки */
   .sai-navbar {
     top: -2px !important;
     left: -2px !important;
@@ -1369,20 +1368,21 @@
     box-shadow: 0 0 0 4px #0b0c0e !important;
   }
 
-  /* Полноэкранный экран Древа */
+  /* Глубокий чистый чёрный фон страницы Древа */
   .sai-tree-overlay {
     position: fixed !important;
     top: 64px !important;
     left: 0 !important;
     right: 0 !important;
     bottom: 0 !important;
-    background: radial-gradient(circle at 50% 45%, #1e2128 0%, #0d0f13 100%) !important;
+    background-color: #050505 !important;
+    background: #050505 !important;
     z-index: 2147483642 !important;
     display: none !important;
     flex-direction: column !important;
     align-items: center !important;
     overflow-y: auto !important;
-    padding: 24px 16px 60px 16px !important;
+    padding: 20px 16px 60px 16px !important;
     font-family: system-ui, -apple-system, sans-serif !important;
     color: #e5e7eb !important;
   }
@@ -1392,152 +1392,133 @@
 
   .sai-tree-header {
     width: 100% !important;
-    max-width: 960px !important;
+    max-width: 1000px !important;
     display: flex !important;
     justify-content: space-between !important;
     align-items: center !important;
-    margin-bottom: 16px !important;
+    margin-bottom: 10px !important;
+    z-index: 5 !important;
   }
 
-  .sai-tree-canvas {
+  .sai-tree-stage {
     position: relative !important;
     width: 100% !important;
-    max-width: 960px !important;
-    min-height: 620px !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    padding: 20px 0 !important;
+    max-width: 1000px !important;
+    height: 680px !important;
+    min-height: 680px !important;
+    background: #050505 !important;
+    overflow: hidden !important;
   }
 
-  /* Большое серое/светло-серое SVG-дерево на фоне */
-  .sai-tree-svg-bg {
+  #sai-tree-canvas {
     position: absolute !important;
     top: 0 !important;
-    left: 50% !important;
-    transform: translateX(-50%) !important;
+    left: 0 !important;
     width: 100% !important;
-    max-width: 860px !important;
     height: 100% !important;
-    pointer-events: none !important;
+    display: block !important;
     z-index: 1 !important;
   }
 
-  /* Уровни веток и ствола */
-  .sai-tree-branches-grid {
-    position: relative !important;
-    z-index: 2 !important;
+  /* Слой карточек участников поверх дерева */
+  .sai-tree-nodes-layer {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
     width: 100% !important;
-    display: flex !important;
-    flex-wrap: wrap !important;
-    justify-content: center !important;
-    gap: 18px !important;
-    margin-bottom: 36px !important;
-  }
-
-  .sai-tree-trunk-box {
-    position: relative !important;
+    height: 100% !important;
     z-index: 3 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    margin-top: auto !important;
-    margin-bottom: 40px !important;
+    pointer-events: none !important;
   }
 
   .sai-node-card {
-    background: rgba(24, 27, 34, 0.92) !important;
-    border: 2px solid #9ca3af !important;
-    border-radius: 14px !important;
-    padding: 12px 16px !important;
+    position: absolute !important;
+    transform: translate(-50%, -50%) !important;
+    background: rgba(14, 15, 18, 0.92) !important;
+    border: 1.5px solid #6b7280 !important;
+    border-radius: 12px !important;
+    padding: 9px 13px !important;
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
     text-align: center !important;
-    min-width: 135px !important;
-    max-width: 170px !important;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65) !important;
-    transition: transform 0.2s !important;
+    min-width: 115px !important;
+    max-width: 150px !important;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.95) !important;
+    pointer-events: auto !important;
+    transition: transform 0.2s, border-color 0.2s !important;
   }
   .sai-node-card:hover {
-    transform: translateY(-3px) !important;
-    border-color: #e5e7eb !important;
+    transform: translate(-50%, -52%) scale(1.04) !important;
+    border-color: #d1d5db !important;
+    z-index: 10 !important;
   }
   .sai-node-card.trunk-leader {
-    border: 3px solid #d1d5db !important;
-    background: linear-gradient(180deg, #272b36 0%, #16181f 100%) !important;
-    min-width: 175px !important;
-    padding: 16px 22px !important;
-    box-shadow: 0 0 30px rgba(209, 213, 219, 0.2) !important;
+    left: 50% !important;
+    top: 66% !important;
+    border: 2px solid #d1d5db !important;
+    background: #0d0e11 !important;
+    min-width: 155px !important;
+    padding: 13px 18px !important;
+    box-shadow: 0 0 35px rgba(255, 255, 255, 0.08), 0 10px 30px #000 !important;
   }
   .sai-node-avatar {
-    width: 54px !important;
-    height: 54px !important;
+    width: 46px !important;
+    height: 46px !important;
     border-radius: 50% !important;
     object-fit: cover !important;
-    border: 2px solid #9ca3af !important;
-    margin-bottom: 8px !important;
-    background: #1f2937 !important;
+    border: 1.5px solid #9ca3af !important;
+    margin-bottom: 6px !important;
+    background: #111 !important;
   }
   .trunk-leader .sai-node-avatar {
-    width: 72px !important;
-    height: 72px !important;
-    border: 3px solid #f3f4f6 !important;
+    width: 64px !important;
+    height: 64px !important;
+    border: 2px solid #e5e7eb !important;
+  }
+
+  @media (max-width: 640px) {
+    .sai-tree-stage {
+      height: 580px !important;
+      min-height: 580px !important;
+    }
+    .sai-node-card {
+      min-width: 92px !important;
+      max-width: 115px !important;
+      padding: 6px 8px !important;
+    }
+    .sai-node-avatar {
+      width: 36px !important;
+      height: 36px !important;
+    }
+    .trunk-leader .sai-node-avatar {
+      width: 52px !important;
+      height: 52px !important;
+    }
   }
 </style>
 
 <div class="sai-tree-overlay" id="sai-tree-overlay">
   <div class="sai-tree-header">
     <div>
-      <h2 style="margin:0; font-size:20px; color:#f3f4f6;">🌳 Иерархия Древа Sai</h2>
-      <div style="font-size:12px; color:#9ca3af;">Единый ствол и главные ветви организации</div>
+      <h2 style="margin:0; font-size:19px; color:#f3f4f6;">🌳 Древо Sai</h2>
+      <div style="font-size:12px; color:#6b7280;">Ствол и главные ветви</div>
     </div>
-    <button type="button" id="sai-close-tree" style="background:#1f232c; border:1px solid #374151; color:#fff; padding:8px 14px; border-radius:8px; cursor:pointer; font-weight:600;">✕ Закрыть</button>
+    <button type="button" id="sai-close-tree" style="background:#111317; border:1px solid #2d3139; color:#fff; padding:8px 14px; border-radius:8px; cursor:pointer; font-weight:600;">✕ Закрыть</button>
   </div>
 
-  <div class="sai-tree-canvas">
-    <!-- Большое серое и светло-серое дерево -->
-    <svg class="sai-tree-svg-bg" viewBox="0 0 800 600" preserveAspectRatio="none">
-      <!-- Корни -->
-      <path d="M400 540 C350 560, 290 585, 220 595" stroke="#4b5563" stroke-width="14" fill="none" stroke-linecap="round"/>
-      <path d="M400 540 C450 560, 510 585, 580 595" stroke="#4b5563" stroke-width="14" fill="none" stroke-linecap="round"/>
-      <path d="M400 545 L400 598" stroke="#6b7280" stroke-width="16" fill="none" stroke-linecap="round"/>
-      <!-- Центральный мощный серый ствол -->
-      <path d="M375 550 Q385 400 382 270 L418 270 Q415 400 425 550 Z" fill="#6b7280"/>
-      <path d="M392 550 Q396 400 395 270 L408 270 Q406 400 412 550 Z" fill="#9ca3af"/>
-      <!-- Главные светло-серые ветви влево и вправо -->
-      <path d="M390 310 C310 260, 210 210, 120 130" stroke="#9ca3af" stroke-width="16" fill="none" stroke-linecap="round"/>
-      <path d="M410 310 C490 260, 590 210, 680 130" stroke="#9ca3af" stroke-width="16" fill="none" stroke-linecap="round"/>
-      <path d="M395 280 C340 200, 290 140, 250 75" stroke="#d1d5db" stroke-width="12" fill="none" stroke-linecap="round"/>
-      <path d="M405 280 C460 200, 510 140, 550 75" stroke="#d1d5db" stroke-width="12" fill="none" stroke-linecap="round"/>
-      <path d="M400 275 L400 65" stroke="#d1d5db" stroke-width="12" fill="none" stroke-linecap="round"/>
-      <!-- Вторичные тонкие ветки -->
-      <path d="M240 215 C200 185, 180 165, 165 110" stroke="#6b7280" stroke-width="7" fill="none" stroke-linecap="round"/>
-      <path d="M560 215 C600 185, 620 165, 635 110" stroke="#6b7280" stroke-width="7" fill="none" stroke-linecap="round"/>
-    </svg>
-
-    <!-- Верхний ярус: Ветки (назначенные главные участники) -->
-    <div class="sai-tree-branches-grid" id="sai-tree-branches"></div>
-
-    <!-- Центр ствола: Создатель Sai -->
-    <div class="sai-tree-trunk-box">
-      <div class="sai-node-card trunk-leader">
-        <img src="https://sai-963.github.io/drevo_sai/base.jpg" class="sai-node-avatar" alt="Sai">
-        <div style="font-weight:800; font-size:16px; color:#ffffff;">Sai</div>
-        <div style="font-size:11px; color:#d1d5db; font-weight:700; text-transform:uppercase; margin-top:2px;">Ствол • Лидер Древа</div>
-      </div>
-    </div>
+  <div class="sai-tree-stage" id="sai-tree-stage">
+    <canvas id="sai-tree-canvas"></canvas>
+    <div class="sai-tree-nodes-layer" id="sai-tree-nodes-layer"></div>
   </div>
 
-  <!-- Мини-панель управления ветками (видна только Создателю) -->
-  <div id="sai-tree-admin-bar" style="display:none; width:100%; max-width:680px; background:#14161b; border:1px solid #374151; border-radius:10px; padding:14px; margin-top:10px;">
-    <div style="font-size:12px; color:#fbbf24; font-weight:700; margin-bottom:8px;">👑 Управление ветками дерева (видно только вам):</div>
+  <div id="sai-tree-admin-bar" style="display:none; width:100%; max-width:720px; background:#0d0f12; border:1px solid #262930; border-radius:10px; padding:14px; margin-top:14px; z-index:5;">
+    <div style="font-size:12px; color:#9ca3af; font-weight:700; margin-bottom:8px;">Управление ветками дерева:</div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <input id="branch-nick-inp" placeholder="Ник участника..." style="flex:1; min-width:130px; background:#0b0c0e; border:1px solid #374151; color:#fff; padding:8px 10px; border-radius:6px; font-size:13px;">
-      <input id="branch-role-inp" placeholder="Роль / Ветвь..." style="flex:1; min-width:130px; background:#0b0c0e; border:1px solid #374151; color:#fff; padding:8px 10px; border-radius:6px; font-size:13px;">
-      <input id="branch-ava-inp" placeholder="URL аватарки (необязательно)..." style="flex:1; min-width:150px; background:#0b0c0e; border:1px solid #374151; color:#fff; padding:8px 10px; border-radius:6px; font-size:13px;">
-      <button type="button" id="branch-add-btn" style="background:#4b5563; color:#fff; border:none; padding:8px 14px; border-radius:6px; font-weight:600; cursor:pointer;">+ На ветку</button>
+      <input id="branch-nick-inp" placeholder="Ник участника..." style="flex:1; min-width:130px; background:#050505; border:1px solid #2d3139; color:#fff; padding:8px 10px; border-radius:6px; font-size:13px;">
+      <input id="branch-role-inp" placeholder="Должность / Ветвь..." style="flex:1; min-width:130px; background:#050505; border:1px solid #2d3139; color:#fff; padding:8px 10px; border-radius:6px; font-size:13px;">
+      <input id="branch-ava-inp" placeholder="URL аватарки (необязательно)..." style="flex:1; min-width:150px; background:#050505; border:1px solid #2d3139; color:#fff; padding:8px 10px; border-radius:6px; font-size:13px;">
+      <button type="button" id="branch-add-btn" style="background:#374151; color:#fff; border:none; padding:8px 14px; border-radius:6px; font-weight:600; cursor:pointer;">+ На ветку</button>
     </div>
   </div>
 </div>
@@ -1546,6 +1527,19 @@
 (function() {
   var CREATOR_EMAIL = 'sai963369skorpun@gmail.com';
   var DEFAULT_AVA = 'https://sai-963.github.io/drevo_sai/base.jpg';
+
+  // Координаты (в процентах x, y) на кончиках главных веток дерева
+  var BRANCH_SLOTS = [
+    { x: 20, y: 31 },
+    { x: 80, y: 31 },
+    { x: 33, y: 17 },
+    { x: 67, y: 17 },
+    { x: 50, y: 12 },
+    { x: 14, y: 48 },
+    { x: 86, y: 48 },
+    { x: 26, y: 42 },
+    { x: 74, y: 42 }
+  ];
 
   function checkIsCreator() {
     try {
@@ -1572,10 +1566,127 @@
     }
   }
 
-  function renderTreeBranches() {
-    var grid = document.getElementById('sai-tree-branches');
+  // Генератор органического фрактального серого дерева на Canvas
+  function drawOrganicGrayTree() {
+    var canvas = document.getElementById('sai-tree-canvas');
+    var stage = document.getElementById('sai-tree-stage');
+    if (!canvas || !stage) return;
+
+    var dpr = window.devicePixelRatio || 1;
+    var w = stage.clientWidth || 900;
+    var h = stage.clientHeight || 680;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+
+    var ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, w, h);
+
+    // Детерминированный псевдослучайный генератор, чтобы дерево всегда было красивым и ровным
+    var seed = 4219;
+    function rand() {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    }
+
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    var startX = w * 0.5;
+    var groundY = h * 0.93;
+    var trunkScale = Math.min(w, h) * 0.19;
+
+    // 1. Рисуем корни у основания
+    function drawRoot(x, y, angle, len, width, depth) {
+      if (depth <= 0 || width < 1.2) return;
+      var endX = x + Math.cos(angle) * len;
+      var endY = y + Math.sin(angle) * len;
+      var midX = (x + endX) * 0.5 + (rand() - 0.5) * len * 0.25;
+      var midY = (y + endY) * 0.5 + (rand() - 0.5) * len * 0.15;
+
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(midX, midY, endX, endY);
+      ctx.strokeStyle = depth > 2 ? '#4b5563' : '#374151';
+      ctx.lineWidth = width;
+      ctx.stroke();
+
+      drawRoot(endX, endY, angle - 0.25 - rand() * 0.2, len * 0.72, width * 0.65, depth - 1);
+      drawRoot(endX, endY, angle + 0.25 + rand() * 0.2, len * 0.72, width * 0.65, depth - 1);
+    }
+
+    drawRoot(startX - 8, groundY - 12, Math.PI * 0.85, trunkScale * 0.42, 11, 4);
+    drawRoot(startX + 8, groundY - 12, Math.PI * 0.15, trunkScale * 0.42, 11, 4);
+    drawRoot(startX - 3, groundY - 8, Math.PI * 0.72, trunkScale * 0.35, 8, 3);
+    drawRoot(startX + 3, groundY - 8, Math.PI * 0.28, trunkScale * 0.35, 8, 3);
+
+    // 2. Рекурсивная отрисовка ствола и естественных ветвей с изгибами и фактурой коры
+    function drawBranch(x, y, angle, len, width, depth) {
+      if (depth <= 0 || width < 0.8) return;
+
+      var endX = x + Math.cos(angle) * len;
+      var endY = y + Math.sin(angle) * len;
+      var curveOffset = (rand() - 0.5) * len * 0.18;
+      var ctrlX = (x + endX) * 0.5 - Math.sin(angle) * curveOffset;
+      var ctrlY = (y + endY) * 0.5 + Math.cos(angle) * curveOffset;
+
+      // Основная ветка (градиент от тёмно-серого у ствола к светло-серому на кончиках)
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(ctrlX, ctrlY, endX, endY);
+
+      if (depth >= 7) {
+        ctx.strokeStyle = '#525866';
+      } else if (depth >= 5) {
+        ctx.strokeStyle = '#6b7280';
+      } else if (depth >= 3) {
+        ctx.strokeStyle = '#9ca3af';
+      } else {
+        ctx.strokeStyle = '#d1d5db';
+      }
+      ctx.lineWidth = width;
+      ctx.stroke();
+
+      // Светло-серый блик коры на толстых ветвях и стволе
+      if (depth >= 4 && width > 4) {
+        ctx.beginPath();
+        ctx.moveTo(x - width * 0.18, y);
+        ctx.quadraticCurveTo(ctrlX - width * 0.18, ctrlY, endX - width * 0.14, endY);
+        ctx.strokeStyle = 'rgba(209, 213, 219, 0.35)';
+        ctx.lineWidth = width * 0.26;
+        ctx.stroke();
+      }
+
+      // Листва / дымка на самых тонких веточках
+      if (depth <= 2) {
+        ctx.beginPath();
+        ctx.arc(endX, endY, 3 + rand() * 5, 0, Math.PI * 2);
+        ctx.fillStyle = rand() > 0.4 ? 'rgba(156, 163, 175, 0.22)' : 'rgba(209, 213, 219, 0.16)';
+        ctx.fill();
+      }
+
+      var spread = 0.34 + rand() * 0.18;
+      var lenDecay = 0.74 + rand() * 0.08;
+      var widthDecay = 0.67;
+
+      // Левая и правая дочерние ветви
+      drawBranch(endX, endY, angle - spread + (rand() - 0.5) * 0.12, len * lenDecay, width * widthDecay, depth - 1);
+      drawBranch(endX, endY, angle + spread + (rand() - 0.5) * 0.12, len * lenDecay, width * widthDecay, depth - 1);
+
+      // Дополнительная центральная ветка для густоты кроны
+      if (depth === 7 || depth === 5) {
+        drawBranch(endX, endY, angle + (rand() - 0.5) * 0.18, len * 0.78, width * 0.62, depth - 1);
+      }
+    }
+
+    // Запуск из основания ствола строго вверх (-PI/2)
+    drawBranch(startX, groundY, -Math.PI / 2, trunkScale * 1.15, Math.max(22, w * 0.028), 8);
+  }
+
+  function renderTreeNodes() {
+    var layer = document.getElementById('sai-tree-nodes-layer');
     var adminBar = document.getElementById('sai-tree-admin-bar');
-    if (!grid) return;
+    if (!layer) return;
 
     var creator = checkIsCreator();
     if (adminBar) {
@@ -1583,22 +1694,36 @@
     }
 
     var branches = JSON.parse(localStorage.getItem('sai_tree_branches') || '[]');
-    if (branches.length === 0) {
-      grid.innerHTML = '<div style="background:rgba(24,27,34,0.85); border:1px dashed #6b7280; padding:12px 18px; border-radius:10px; font-size:13px; color:#9ca3af;">Главные ветви пока не назначены</div>';
-      return;
-    }
 
-    grid.innerHTML = branches.map(function(b, idx) {
-      var delBtn = creator
-        ? '<button type="button" class="js-del-branch" data-idx="' + idx + '" style="margin-top:6px; background:rgba(239,68,68,0.2); border:1px solid rgba(239,68,68,0.4); color:#f87171; border-radius:5px; font-size:10px; padding:2px 8px; cursor:pointer;">Убрать</button>'
-        : '';
-      return '<div class="sai-node-card">' +
-        '<img src="' + (b.avatar || DEFAULT_AVA) + '" class="sai-node-avatar" alt="' + b.nick + '">' +
-        '<div style="font-weight:700; font-size:14px; color:#f3f4f6;">' + b.nick + '</div>' +
-        '<div style="font-size:11px; color:#9ca3af; margin-top:2px;">' + b.role + '</div>' +
-        delBtn +
+    // Центральный ствол — Лидер Sai
+    var html =
+      '<div class="sai-node-card trunk-leader">' +
+        '<img src="' + DEFAULT_AVA + '" class="sai-node-avatar" alt="Sai">' +
+        '<div style="font-weight:800; font-size:15px; color:#ffffff;">Sai</div>' +
+        '<div style="font-size:10px; color:#9ca3af; font-weight:700; text-transform:uppercase; margin-top:2px;">Ствол • Лидер</div>' +
       '</div>';
-    }).join('');
+
+    // Карточки участников на ветвях
+    branches.forEach(function(b, idx) {
+      var slot = BRANCH_SLOTS[idx % BRANCH_SLOTS.length];
+      var offsetRow = Math.floor(idx / BRANCH_SLOTS.length);
+      var posX = slot.x;
+      var posY = Math.min(82, slot.y + offsetRow * 14);
+
+      var delBtn = creator
+        ? '<button type="button" class="js-del-branch" data-idx="' + idx + '" style="margin-top:5px; background:rgba(239,68,68,0.2); border:1px solid rgba(239,68,68,0.4); color:#f87171; border-radius:4px; font-size:10px; padding:1px 7px; cursor:pointer;">✕</button>'
+        : '';
+
+      html +=
+        '<div class="sai-node-card" style="left:' + posX + '%; top:' + posY + '%;">' +
+          '<img src="' + (b.avatar || DEFAULT_AVA) + '" class="sai-node-avatar" alt="' + b.nick + '">' +
+          '<div style="font-weight:700; font-size:13px; color:#f3f4f6;">' + b.nick + '</div>' +
+          '<div style="font-size:10px; color:#9ca3af; margin-top:2px;">' + b.role + '</div>' +
+          delBtn +
+        '</div>';
+    });
+
+    layer.innerHTML = html;
 
     document.querySelectorAll('.js-del-branch').forEach(function(btn) {
       btn.onclick = function() {
@@ -1606,7 +1731,7 @@
         var list = JSON.parse(localStorage.getItem('sai_tree_branches') || '[]');
         list.splice(i, 1);
         localStorage.setItem('sai_tree_branches', JSON.stringify(list));
-        renderTreeBranches();
+        renderTreeNodes();
       };
     });
   }
@@ -1622,8 +1747,9 @@
         e.preventDefault();
         var drawer = document.getElementById('profile-drawer');
         if (drawer) drawer.classList.remove('open');
-        renderTreeBranches();
         overlay.classList.add('open');
+        drawOrganicGrayTree();
+        renderTreeNodes();
       };
     }
 
@@ -1632,6 +1758,12 @@
         overlay.classList.remove('open');
       };
     }
+
+    window.addEventListener('resize', function() {
+      if (overlay && overlay.classList.contains('open')) {
+        drawOrganicGrayTree();
+      }
+    });
 
     if (addBtn) {
       addBtn.onclick = function() {
@@ -1651,7 +1783,7 @@
         document.getElementById('branch-nick-inp').value = '';
         document.getElementById('branch-role-inp').value = '';
         document.getElementById('branch-ava-inp').value = '';
-        renderTreeBranches();
+        renderTreeNodes();
       };
     }
   }
