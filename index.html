@@ -5561,5 +5561,337 @@
   }
 })();
 </script>
+<!-- === ФИКС V6: ГАРАНТИРОВАННОЕ ОБНОВЛЕНИЕ ЧАТОВ (СКРЕПКА 📎 + ФОТО + УДАЛЕНИЕ) И КОНСОЛИ === -->
+<script>
+(function() {
+  var CREATOR_EMAIL = 'sai963369skorpun@gmail.com';
+  var DEFAULT_AVA = 'https://sai-963.github.io/drevo_sai/base.jpg';
+
+  function checkIsCreator() {
+    try {
+      var session = JSON.parse(localStorage.getItem('sai_active_session') || 'null');
+      if (!session) return false;
+      var accounts = JSON.parse(localStorage.getItem('sai_accounts') || '{}');
+      var u = accounts[session.id];
+      return !!(u && u.discordVerifiedEmail && u.discordVerifiedEmail.toLowerCase() === CREATOR_EMAIL.toLowerCase());
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function getActiveUser() {
+    try {
+      var session = JSON.parse(localStorage.getItem('sai_active_session') || 'null');
+      if (!session) return null;
+      var accounts = JSON.parse(localStorage.getItem('sai_accounts') || '{}');
+      return accounts[session.id] || null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function formatBytes(bytes) {
+    if (!bytes) return '0 Б';
+    if (bytes < 1024) return bytes + ' Б';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' КБ';
+    return (bytes / (1024 * 1024)).toFixed(2) + ' МБ';
+  }
+
+  // Наблюдатель, который автоматически включает обновлённые чаты и консоль сразу после нажатия кнопок
+  var activeRoomV6 = 'general';
+  var pendingPhotoV6 = '';
+  var pendingFileV6 = null;
+
+  function patchChatUI() {
+    var chatOverlay = document.getElementById('sai-chat-overlay');
+    if (!chatOverlay || !chatOverlay.classList.contains('open')) return;
+
+    var composerRow = chatOverlay.querySelector('.sai-composer-row');
+    var previewBar = document.getElementById('sai-img-preview-bar');
+
+    // 1. Добавляем кнопку-скрепку 📎 для файлов, если её ещё нет
+    if (composerRow && !document.getElementById('sai-v6-file-inp')) {
+      var fileLabel = document.createElement('label');
+      fileLabel.className = 'sai-attach-btn';
+      fileLabel.title = 'Прикрепить файл (до 1.5 МБ)';
+      fileLabel.style.cssText = 'background:#161a24; border:1px solid #2e3444; color:#e5e7eb; padding:8px 11px; border-radius:8px; cursor:pointer; font-size:14px; flex-shrink:0; display:inline-flex; align-items:center; justify-content:center;';
+      fileLabel.innerHTML = '📎<input type="file" id="sai-v6-file-inp" style="display:none;">';
+      composerRow.insertBefore(fileLabel, composerRow.firstChild);
+
+      if (previewBar) {
+        previewBar.innerHTML =
+          '<img id="sai-v6-thumb" src="" style="height:38px; border-radius:4px; display:none;">' +
+          '<span id="sai-v6-ficon" style="font-size:18px; display:none;">📄</span>' +
+          '<span id="sai-v6-flabel" style="flex:1; color:#93c5fd; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Вложение</span>' +
+          '<button type="button" id="sai-v6-clear" style="background:none; border:none; color:#f87171; cursor:pointer; font-weight:700;">✕ Убрать</button>';
+      }
+
+      function clearAttV6() {
+        pendingPhotoV6 = '';
+        pendingFileV6 = null;
+        if (previewBar) previewBar.style.display = 'none';
+        var t = document.getElementById('sai-v6-thumb');
+        var ic = document.getElementById('sai-v6-ficon');
+        if (t) t.style.display = 'none';
+        if (ic) ic.style.display = 'none';
+      }
+
+      var clrBtn = document.getElementById('sai-v6-clear');
+      if (clrBtn) clrBtn.onclick = clearAttV6;
+
+      // Обработчик фото 📷
+      var photoInp = document.getElementById('sai-chat-file-inp');
+      if (photoInp) {
+        photoInp.onchange = function(e) {
+          var file = e.target.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function(ev) {
+            var img = new Image();
+            img.onload = function() {
+              var canvas = document.createElement('canvas');
+              var maxSide = 750;
+              var scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+              canvas.width = img.width * scale;
+              canvas.height = img.height * scale;
+              var ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              clearAttV6();
+              pendingPhotoV6 = canvas.toDataURL('image/jpeg', 0.8);
+              var t = document.getElementById('sai-v6-thumb');
+              var l = document.getElementById('sai-v6-flabel');
+              if (t) { t.src = pendingPhotoV6; t.style.display = 'block'; }
+              if (l) l.textContent = 'Фото: ' + file.name;
+              if (previewBar) previewBar.style.display = 'flex';
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+          photoInp.value = '';
+        };
+      }
+
+      // Обработчик любых файлов 📎
+      var anyInp = document.getElementById('sai-v6-file-inp');
+      if (anyInp) {
+        anyInp.onchange = function(e) {
+          var file = e.target.files[0];
+          if (!file) return;
+          if (file.size > 1.5 * 1024 * 1024) {
+            alert('Максимальный размер файла для чата — 1.5 МБ.');
+            anyInp.value = '';
+            return;
+          }
+          var reader = new FileReader();
+          reader.onload = function(ev) {
+            clearAttV6();
+            pendingFileV6 = {
+              name: file.name,
+              size: formatBytes(file.size),
+              dataUrl: ev.target.result
+            };
+            var ic = document.getElementById('sai-v6-ficon');
+            var l = document.getElementById('sai-v6-flabel');
+            if (ic) ic.style.display = 'inline';
+            if (l) l.textContent = 'Файл: ' + file.name + ' (' + pendingFileV6.size + ')';
+            if (previewBar) previewBar.style.display = 'flex';
+          };
+          reader.readAsDataURL(file);
+          anyInp.value = '';
+        };
+      }
+
+      // Переопределяем отправку сообщений
+      var sendBtn = document.getElementById('sai-chat-send-btn');
+      var textInp = document.getElementById('sai-chat-text-inp');
+
+      function sendV6() {
+        var user = getActiveUser();
+        if (!user) return;
+        var rawText = textInp ? textInp.value.trim() : '';
+        if (!rawText && !pendingPhotoV6 && !pendingFileV6) return;
+
+        var finalImg = pendingPhotoV6;
+        var finalText = rawText;
+        if (!finalImg && !pendingFileV6 && /^https?:\/\/.*\.(png|jpg|jpeg|gif|webp)(\?.*)?$/i.test(rawText)) {
+          finalImg = rawText;
+          finalText = '';
+        }
+
+        var ranks = JSON.parse(localStorage.getItem('sai_user_ranks') || '{}');
+        var isCr = checkIsCreator();
+        var rank = isCr ? '👑 Создатель' : (ranks[user.tag.toLowerCase()] || ranks[user.username.toLowerCase()] || ranks[user.id] || 'Наблюдатель');
+
+        var msgs = JSON.parse(localStorage.getItem('sai_chat_' + activeRoomV6) || '[]');
+        msgs.push({
+          author: user.username,
+          authorId: user.id,
+          avatar: user.avatar || DEFAULT_AVA,
+          rank: rank,
+          text: finalText.replace(/</g, '&lt;'),
+          image: finalImg || '',
+          file: pendingFileV6 || null,
+          time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+        });
+        try {
+          localStorage.setItem('sai_chat_' + activeRoomV6, JSON.stringify(msgs));
+        } catch (err) {
+          alert('Недостаточно памяти браузера для этого файла.');
+          return;
+        }
+
+        if (textInp) textInp.value = '';
+        clearAttV6();
+        renderV6Feed();
+      }
+
+      if (sendBtn) sendBtn.onclick = sendV6;
+      if (textInp) {
+        textInp.onkeydown = function(e) {
+          if (e.key === 'Enter') { e.preventDefault(); sendV6(); }
+        };
+      }
+    }
+
+    renderV6Feed();
+  }
+
+  function renderV6Feed() {
+    var roomsListEl = document.getElementById('sai-chat-rooms-list');
+    var feedEl = document.getElementById('sai-chat-feed');
+    var titleEl = document.getElementById('sai-active-room-title');
+    var topbarEl = document.querySelector('#sai-chat-overlay .sai-chat-topbar');
+    if (!roomsListEl || !feedEl) return;
+
+    var user = getActiveUser();
+    var isCr = checkIsCreator();
+    var channels = JSON.parse(localStorage.getItem('sai_channels') || '{}');
+
+    var rooms = [];
+    if (!user) {
+      rooms.push({ id: 'general', name: '🌐 Общий чат' });
+    } else {
+      var uTag = user.tag.toLowerCase();
+      var uName = user.username.toLowerCase();
+      var assigned = Object.keys(channels).filter(function(chId) {
+        if (isCr) return true;
+        var members = channels[chId].members || [];
+        return members.indexOf(uTag) !== -1 || members.indexOf(uName) !== -1 || members.indexOf(user.id) !== -1;
+      });
+      if (isCr || assigned.length === 0) rooms.push({ id: 'general', name: '🌐 Общий чат' });
+      assigned.forEach(function(chId) { rooms.push({ id: chId, name: '🔒 ' + channels[chId].name }); });
+    }
+
+    if (!rooms.some(function(r) { return r.id === activeRoomV6; })) activeRoomV6 = rooms[0].id;
+
+    roomsListEl.innerHTML = rooms.map(function(r) {
+      var cnt = JSON.parse(localStorage.getItem('sai_chat_' + r.id) || '[]').length;
+      var delRoom = (isCr && r.id !== 'general')
+        ? '<span class="js-v6-delroom" data-room="' + r.id + '" title="Удалить чат" style="color:#f87171; padding:0 4px; font-weight:800;">✕</span>'
+        : '';
+      return '<button type="button" class="sai-ch-room-btn ' + (r.id === activeRoomV6 ? 'active' : '') + '" data-room="' + r.id + '">' +
+        '<span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + r.name + '</span>' +
+        '<span style="display:flex; align-items:center; gap:4px;"><span style="font-size:11px; color:#6b7280;">' + cnt + '</span>' + delRoom + '</span>' +
+      '</button>';
+    }).join('');
+
+    roomsListEl.querySelectorAll('.sai-ch-room-btn').forEach(function(b) {
+      b.onclick = function(e) {
+        if (e.target.closest('.js-v6-delroom')) return;
+        activeRoomV6 = b.getAttribute('data-room');
+        renderV6Feed();
+      };
+    });
+
+    roomsListEl.querySelectorAll('.js-v6-delroom').forEach(function(xb) {
+      xb.onclick = function(e) {
+        e.stopPropagation();
+        if (!checkIsCreator()) return;
+        var rid = xb.getAttribute('data-room');
+        if (!confirm('Удалить чат «' + rid + '» и всю историю?')) return;
+        var chs = JSON.parse(localStorage.getItem('sai_channels') || '{}');
+        delete chs[rid];
+        localStorage.setItem('sai_channels', JSON.stringify(chs));
+        localStorage.removeItem('sai_chat_' + rid);
+        if (activeRoomV6 === rid) activeRoomV6 = 'general';
+        renderV6Feed();
+      };
+    });
+
+    var curR = rooms.find(function(r) { return r.id === activeRoomV6; });
+    if (titleEl && curR) titleEl.textContent = curR.name;
+
+    if (topbarEl) {
+      var oldClr = document.getElementById('sai-v6-wipe-btn');
+      if (oldClr) oldClr.remove();
+      if (isCr) {
+        var cBtn = document.getElementById('sai-close-chat-btn');
+        var wBtn = document.createElement('button');
+        wBtn.type = 'button';
+        wBtn.id = 'sai-v6-wipe-btn';
+        wBtn.textContent = '🧹 Очистить чат';
+        wBtn.style.cssText = 'background:#2b1c10; border:1px solid #78350f; color:#fcd34d; padding:6px 10px; border-radius:8px; cursor:pointer; font-weight:600; font-size:12px; margin-right:6px;';
+        wBtn.onclick = function() {
+          if (!confirm('Удалить все сообщения в этом канале?')) return;
+          localStorage.setItem('sai_chat_' + activeRoomV6, '[]');
+          renderV6Feed();
+        };
+        if (cBtn && cBtn.parentNode) cBtn.parentNode.insertBefore(wBtn, cBtn);
+      }
+    }
+
+    var msgs = JSON.parse(localStorage.getItem('sai_chat_' + activeRoomV6) || '[]');
+    if (msgs.length === 0) {
+      feedEl.innerHTML = '<div style="text-align:center; color:#6b7280; margin-top:40px; font-size:13px;">В этом канале пока нет сообщений.</div>';
+    } else {
+      feedEl.innerHTML = msgs.map(function(m, idx) {
+        var imgHtml = m.image ? '<img src="' + m.image + '" class="sai-msg-img" onclick="window.open(this.src, '_blank')" alt="Фото">' : '';
+        var fileHtml = (m.file && m.file.dataUrl)
+          ? '<a href="' + m.file.dataUrl + '" download="' + m.file.name + '" style="display:inline-flex; align-items:center; gap:10px; background:#131722; border:1px solid #2c3345; border-radius:9px; padding:8px 12px; margin-top:6px; text-decoration:none; color:#e5e7eb;">' +
+              '<span style="font-size:20px;">📄</span>' +
+              '<div><div style="font-weight:700; font-size:12.5px; color:#93c5fd;">' + m.file.name + '</div><div style="font-size:11px; color:#6b7280;">' + (m.file.size || 'Файл') + ' • Скачать</div></div>' +
+            '</a>'
+          : '';
+        var delBtn = isCr
+          ? '<button type="button" class="js-v6-delmsg" data-idx="' + idx + '" title="Удалить сообщение" style="background:rgba(239,68,68,0.16); border:1px solid rgba(239,68,68,0.4); color:#f87171; border-radius:5px; padding:1px 6px; font-size:10.5px; cursor:pointer; margin-left:6px;">🗑️</button>'
+          : '';
+
+        return '<div class="sai-msg-row">' +
+          '<img src="' + (m.avatar || DEFAULT_AVA) + '" class="sai-msg-ava" alt="">' +
+          '<div style="flex:1; min-width:0;">' +
+            '<div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:3px;">' +
+              '<span class="sai-msg-nick">' + m.author + '</span>' +
+              (m.rank ? '<span style="font-size:10.5px; color:#93c5fd; background:rgba(59,130,246,0.15); padding:1px 6px; border-radius:4px; font-weight:600;">' + m.rank + '</span>' : '') +
+              '<span style="font-size:11px; color:#6b7280; margin-left:auto;">' + (m.time || '') + delBtn + '</span>' +
+            '</div>' +
+            (m.text ? '<div style="font-size:13.5px; color:#e5e7eb; line-height:1.4; word-break:break-word;">' + m.text + '</div>' : '') +
+            imgHtml +
+            fileHtml +
+          '</div>' +
+        '</div>';
+      }).join('');
+      feedEl.scrollTop = feedEl.scrollHeight;
+    }
+
+    feedEl.querySelectorAll('.js-v6-delmsg').forEach(function(db) {
+      db.onclick = function() {
+        if (!checkIsCreator()) return;
+        var i = parseInt(db.getAttribute('data-idx'), 10);
+        var list = JSON.parse(localStorage.getItem('sai_chat_' + activeRoomV6) || '[]');
+        list.splice(i, 1);
+        localStorage.setItem('sai_chat_' + activeRoomV6, JSON.stringify(list));
+        renderV6Feed();
+      };
+    });
+  }
+
+  // Запускаем проверку при открытии окна чатов
+  document.addEventListener('click', function(e) {
+    if (e.target.closest('#btn-tab-chats')) {
+      setTimeout(patchChatUI, 80);
+    }
+  });
+})();
+</script>
 </body>
 </html>
