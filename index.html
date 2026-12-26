@@ -2933,7 +2933,7 @@
   }
 })();
 </script>
-<!-- === МОДУЛЬ ИВЕНТОВ ДРЕВА SAI (КНОПКА ПОСЛЕ ДРЕВА + УПРАВЛЕНИЕ СОБЫТИЯМИ) === -->
+<!-- === МОДУЛЬ ИНТЕРАКТИВНЫХ ИВЕНТОВ НА САЙТЕ (ПИКСЕЛЬ-БАТТЛ, ЗАРАЖЕНИЕ, БОСС-КЛИКЕР + РЕЖИМ ТЕСТА) === -->
 <style>
   .sai-events-overlay {
     position: fixed !important;
@@ -2958,7 +2958,7 @@
 
   .sai-events-wrap {
     width: 100% !important;
-    max-width: 960px !important;
+    max-width: 1040px !important;
     display: flex !important;
     flex-direction: column !important;
     gap: 16px !important;
@@ -2978,109 +2978,254 @@
     background: #0d0f14 !important;
     border: 1px dashed #2a2f3b !important;
     border-radius: 14px !important;
-    padding: 48px 20px !important;
+    padding: 46px 20px !important;
     text-align: center !important;
     color: #9ca3af !important;
   }
 
-  .sai-ev-grid {
+  /* Панель управления заготовками для Создателя */
+  .sai-ev-presets-box {
+    background: #0d0f14 !important;
+    border: 1px solid #2b2440 !important;
+    border-radius: 14px !important;
+    padding: 16px !important;
+    display: none !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+
+  .sai-presets-grid {
     display: grid !important;
-    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)) !important;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)) !important;
+    gap: 12px !important;
+  }
+
+  .sai-preset-card {
+    background: #13161f !important;
+    border: 1px solid #252a38 !important;
+    border-radius: 10px !important;
+    padding: 14px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+  }
+
+  .sai-ev-btn {
+    background: #181c26 !important;
+    border: 1px solid #303646 !important;
+    color: #e5e7eb !important;
+    padding: 7px 12px !important;
+    border-radius: 8px !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+    transition: 0.15s !important;
+  }
+  .sai-ev-btn:hover { background: #232836 !important; }
+  .sai-ev-btn.launch {
+    background: #10b981 !important;
+    border-color: #34d399 !important;
+    color: #04130d !important;
+    font-weight: 700 !important;
+  }
+  .sai-ev-btn.launch:hover { background: #059669 !important; color: #fff !important; }
+  .sai-ev-btn.test {
+    background: #3b2860 !important;
+    border-color: #7c3aed !important;
+    color: #e9d5ff !important;
+  }
+  .sai-ev-btn.test:hover { background: #4c337a !important; }
+  .sai-ev-btn.stop {
+    background: #451a1a !important;
+    border-color: #991b1b !important;
+    color: #fca5a5 !important;
+  }
+
+  /* Игровая арена активного ивента */
+  .sai-arena-box {
+    background: #0c0e13 !important;
+    border: 1px solid #262b36 !important;
+    border-radius: 14px !important;
+    padding: 18px !important;
+    display: flex !important;
+    flex-direction: column !important;
     gap: 14px !important;
   }
 
-  .sai-ev-card {
-    background: #0e1015 !important;
-    border: 1px solid #222630 !important;
-    border-radius: 12px !important;
-    padding: 16px !important;
+  /* Пиксель-баттл холст */
+  .sai-px-wrap {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 12px !important;
+  }
+  #sai-px-canvas {
+    background: #111318 !important;
+    border: 2px solid #374151 !important;
+    border-radius: 6px !important;
+    image-rendering: pixelated !important;
+    cursor: crosshair !important;
+    max-width: 100% !important;
+  }
+  .sai-palette {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    justify-content: center !important;
+  }
+  .sai-swatch {
+    width: 26px !important;
+    height: 26px !important;
+    border-radius: 6px !important;
+    border: 2px solid transparent !important;
+    cursor: pointer !important;
+    transition: transform 0.1s !important;
+  }
+  .sai-swatch.active {
+    border-color: #fff !important;
+    transform: scale(1.18) !important;
+    box-shadow: 0 0 10px rgba(255,255,255,0.6) !important;
+  }
+
+  /* Заражение (Сектора Древа) */
+  .sai-inf-grid {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important;
+    gap: 10px !important;
+  }
+  .sai-sector-card {
+    background: #13161f !important;
+    border: 1px solid #282e3d !important;
+    border-radius: 10px !important;
+    padding: 12px !important;
     display: flex !important;
     flex-direction: column !important;
     gap: 8px !important;
   }
-
-  .sai-ev-badge {
-    display: inline-block !important;
-    padding: 3px 8px !important;
-    border-radius: 6px !important;
-    font-size: 11px !important;
-    font-weight: 700 !important;
-    background: rgba(168, 85, 247, 0.16) !important;
-    color: #c084fc !important;
-    border: 1px solid rgba(168, 85, 247, 0.35) !important;
+  .sai-sector-card.infected {
+    border-color: #ef4444 !important;
+    background: rgba(127, 29, 29, 0.22) !important;
   }
-
-  .sai-ev-admin {
-    background: #0d0f14 !important;
-    border: 1px solid #262b36 !important;
-    border-radius: 12px !important;
-    padding: 14px !important;
-    display: none !important;
-    flex-direction: column !important;
-    gap: 10px !important;
-  }
-
-  .sai-ev-inp {
-    background: #060709 !important;
-    border: 1px solid #2a2f3b !important;
-    color: #fff !important;
-    padding: 8px 10px !important;
-    border-radius: 7px !important;
-    font-size: 13px !important;
+  .sai-hp-bar {
     width: 100% !important;
-    box-sizing: border-box !important;
+    height: 8px !important;
+    background: #1f2430 !important;
+    border-radius: 99px !important;
+    overflow: hidden !important;
+  }
+  .sai-hp-fill {
+    height: 100% !important;
+    transition: width 0.25s !important;
   }
 
-  .sai-ev-btn {
-    background: #161922 !important;
-    border: 1px solid #2e3340 !important;
-    color: #e5e7eb !important;
-    padding: 7px 13px !important;
-    border-radius: 8px !important;
-    font-size: 12.5px !important;
-    font-weight: 600 !important;
+  /* Глобальный баннер заражения на всём сайте */
+  .sai-global-infection-banner {
+    position: fixed !important;
+    bottom: 14px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    background: rgba(127, 29, 29, 0.94) !important;
+    border: 1px solid #ef4444 !important;
+    color: #fecaca !important;
+    padding: 8px 16px !important;
+    border-radius: 99px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    z-index: 2147483640 !important;
+    display: none !important;
+    align-items: center !important;
+    gap: 8px !important;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.8) !important;
     cursor: pointer !important;
+    font-family: system-ui, sans-serif !important;
   }
-  .sai-ev-btn:hover { background: #222734 !important; }
-  .sai-ev-btn.primary {
-    background: #7c3aed !important;
-    border-color: #8b5cf6 !important;
-    color: #fff !important;
-  }
-  .sai-ev-btn.primary:hover { background: #6d28d9 !important; }
 </style>
+
+<div class="sai-global-infection-banner" id="sai-infection-banner">
+  ☣️ ВНИМАНИЕ: В Древе Sai идёт событие! Нажмите, чтобы открыть арену
+</div>
 
 <div class="sai-events-overlay" id="sai-events-overlay">
   <div class="sai-events-wrap">
     <div class="sai-events-top">
       <div>
         <h2 style="margin:0; font-size:19px; color:#fff;">🎉 Ивенты Древа Sai</h2>
-        <div style="font-size:12px; color:#9ca3af;">События, сборы и мероприятия сообщества</div>
+        <div style="font-size:12px; color:#9ca3af;">Интерактивные события на сайте</div>
       </div>
-      <button type="button" class="sai-ev-btn" id="ev-close-btn" style="background:#261414 !important; border-color:#5c2424 !important;">✕ Закрыть</button>
-    </div>
-
-    <!-- Панель создания ивента (видна только Создателю) -->
-    <div class="sai-ev-admin" id="sai-ev-admin-box">
-      <div style="font-size:12.5px; font-weight:700; color:#c084fc;">👑 Создать новый ивент (видно только вам):</div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <input id="ev-title-inp" class="sai-ev-inp" placeholder="Название ивента..." style="flex:2; min-width:180px;">
-        <input id="ev-date-inp" class="sai-ev-inp" placeholder="Дата и время (например: 30.12 в 19:00)..." style="flex:1; min-width:160px;">
-      </div>
-      <textarea id="ev-desc-inp" class="sai-ev-inp" rows="2" placeholder="Описание и условия участия..."></textarea>
-      <div style="display:flex; justify-content:flex-end;">
-        <button type="button" class="sai-ev-btn primary" id="ev-create-btn">+ Опубликовать ивент</button>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button type="button" class="sai-ev-btn stop" id="ev-stop-all-btn" style="display:none;">⏹ Остановить ивент</button>
+        <button type="button" class="sai-ev-btn" id="ev-close-btn" style="background:#261414 !important; border-color:#5c2424 !important;">✕ Закрыть</button>
       </div>
     </div>
 
-    <!-- Список ивентов или заглушка -->
-    <div id="sai-events-content"></div>
+    <!-- Заготовки ивентов (видны только Создателю) -->
+    <div class="sai-ev-presets-box" id="sai-ev-presets-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+        <strong style="font-size:13.5px; color:#c084fc;">👑 Заготовки ивентов (управление Создателя):</strong>
+        <span style="font-size:11.5px; color:#9ca3af;">«Запустить» — видят все игроки • «Тест» — закрытый запуск только для вас</span>
+      </div>
+
+      <div class="sai-presets-grid">
+        <!-- Заготовка 1: Пиксель-баттл -->
+        <div class="sai-preset-card">
+          <div>
+            <div style="font-weight:700; font-size:14.5px; color:#fff; margin-bottom:4px;">🎨 Полотно Древа (Пиксель-баттл)</div>
+            <p style="margin:0; font-size:12px; color:#9ca3af; line-height:1.4;">Гигантское поле 64×64 пикселя. Каждый игрок может поставить 1 пиксель раз в 5 минут (в режиме теста — без задержки).</p>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="sai-ev-btn launch js-launch-ev" data-type="pixel" data-mode="live" style="flex:1;">▶ Запустить</button>
+            <button type="button" class="sai-ev-btn test js-launch-ev" data-type="pixel" data-mode="test" style="flex:1;">🧪 Тест (для меня)</button>
+          </div>
+        </div>
+
+        <!-- Заготовка 2: Заражение Древа -->
+        <div class="sai-preset-card">
+          <div>
+            <div style="font-weight:700; font-size:14.5px; color:#fff; margin-bottom:4px;">☣️ Заражение Ствола</div>
+            <p style="margin:0; font-size:12px; color:#9ca3af; line-height:1.4;">Вирус атакует 6 секторов Древа. Игроки должны вовремя очищать заражённые ветви, пока уровень вируса не достиг 100%.</p>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="sai-ev-btn launch js-launch-ev" data-type="infection" data-mode="live" style="flex:1;">▶ Запустить</button>
+            <button type="button" class="sai-ev-btn test js-launch-ev" data-type="infection" data-mode="test" style="flex:1;">🧪 Тест (для меня)</button>
+          </div>
+        </div>
+
+        <!-- Заготовка 3: Защита Обелиска / Общий сбор -->
+        <div class="sai-preset-card">
+          <div>
+            <div style="font-weight:700; font-size:14.5px; color:#fff; margin-bottom:4px;">⚡ Энергия Ствола (Общий рейд)</div>
+            <p style="margin:0; font-size:12px; color:#9ca3af; line-height:1.4;">Командный ивент: участники вместе заряжают ядро Древа энергией до 1000 единиц, соревнуясь в личном вкладе.</p>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="sai-ev-btn launch js-launch-ev" data-type="core" data-mode="live" style="flex:1;">▶ Запустить</button>
+            <button type="button" class="sai-ev-btn test js-launch-ev" data-type="core" data-mode="test" style="flex:1;">🧪 Тест (для меня)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Игровая зона активного ивента или экран «Ивентов нет» -->
+    <div id="sai-event-stage"></div>
   </div>
 </div>
 
 <script>
 (function() {
   var CREATOR_EMAIL = 'sai963369skorpun@gmail.com';
+  var PX_SIZE = 64;
+  var PX_SCALE = 8; // размер холста 512x512 px
+  var COOLDOWN_MS = 5 * 60 * 1000; // 5 минут
+
+  var PALETTE = [
+    '#ffffff', '#d1d5db', '#6b7280', '#111827',
+    '#ef4444', '#f97316', '#f59e0b', '#eab308',
+    '#22c55e', '#10b981', '#06b6d4', '#3b82f6',
+    '#6366f1', '#8b5cf6', '#ec4899', '#78350f'
+  ];
+
+  var selectedColor = '#10b981';
+  var tickerInterval = null;
 
   function checkIsCreator() {
     try {
@@ -3105,108 +3250,407 @@
     }
   }
 
-  function getEventsList() {
+  // Состояние активного ивента: { type: 'pixel'|'infection'|'core', mode: 'live'|'test', startedAt: number, data: ... }
+  function getEventState() {
     try {
-      var list = JSON.parse(localStorage.getItem('sai_events_list') || '[]');
-      return Array.isArray(list) ? list : [];
+      return JSON.parse(localStorage.getItem('sai_active_event_v2') || 'null');
     } catch (e) {
-      return [];
+      return null;
     }
   }
 
-  function saveEventsList(list) {
-    localStorage.setItem('sai_events_list', JSON.stringify(list));
+  function saveEventState(st) {
+    if (!st) {
+      localStorage.removeItem('sai_active_event_v2');
+    } else {
+      localStorage.setItem('sai_active_event_v2', JSON.stringify(st));
+    }
   }
 
-  function renderEventsPage() {
-    var contentEl = document.getElementById('sai-events-content');
-    var adminBox = document.getElementById('sai-ev-admin-box');
-    if (!contentEl) return;
+  function createInitialData(type) {
+    if (type === 'pixel') {
+      // Массив из 64*64 = 4096 ячеек
+      var grid = new Array(PX_SIZE * PX_SIZE).fill('#161922');
+      return { grid: grid, totalPlaced: 0, cooldowns: {}, contributors: {} };
+    }
+    if (type === 'infection') {
+      return {
+        virusLevel: 18,
+        curedCount: 0,
+        sectors: [
+          { name: 'Корневой узел', hp: 100, infected: false },
+          { name: 'Центральный ствол', hp: 70, infected: true },
+          { name: 'Восточная ветвь', hp: 100, infected: false },
+          { name: 'Западная ветвь', hp: 65, infected: true },
+          { name: 'Верхняя крона', hp: 100, infected: false },
+          { name: 'Архив договоров', hp: 100, infected: false }
+        ],
+        heroes: {}
+      };
+    }
+    if (type === 'core') {
+      return {
+        energy: 0,
+        goal: 1000,
+        lastClickByUser: {},
+        contributors: {}
+      };
+    }
+    return {};
+  }
+
+  function launchEvent(type, mode) {
+    if (!checkIsCreator()) return;
+    var state = {
+      type: type,
+      mode: mode, // 'live' или 'test'
+      startedAt: Date.now(),
+      data: createInitialData(type)
+    };
+    saveEventState(state);
+    updateGlobalBanner();
+    renderEventStage();
+  }
+
+  function stopEvent() {
+    if (!checkIsCreator()) return;
+    saveEventState(null);
+    updateGlobalBanner();
+    renderEventStage();
+  }
+
+  function updateGlobalBanner() {
+    var banner = document.getElementById('sai-infection-banner');
+    if (!banner) return;
+    var st = getEventState();
+    var isCreator = checkIsCreator();
+
+    // Если ивент в режиме 'test', его видит ТОЛЬКО Создатель
+    if (!st || (st.mode === 'test' && !isCreator)) {
+      banner.style.setProperty('display', 'none', 'important');
+      return;
+    }
+
+    var titles = {
+      pixel: '🎨 Ивент «Полотно Древа» активен! Поставьте свой пиксель',
+      infection: '☣️ ТРЕВОГА: Заражение Ствола! Нужна помощь в очистке ветвей',
+      core: '⚡ Ивент «Энергия Ствола» запущен! Зарядите ядро Древа'
+    };
+    banner.textContent = (st.mode === 'test' ? '[ТЕСТ] ' : '') + (titles[st.type] || 'Активен ивент Древа!');
+    banner.style.setProperty('display', 'flex', 'important');
+  }
+
+  function renderEventStage() {
+    var stage = document.getElementById('sai-event-stage');
+    var presetsBox = document.getElementById('sai-ev-presets-box');
+    var stopBtn = document.getElementById('ev-stop-all-btn');
+    if (!stage) return;
 
     var isCreator = checkIsCreator();
-    var activeUser = getActiveUser();
+    var user = getActiveUser();
+    var st = getEventState();
 
-    if (adminBox) {
-      adminBox.style.setProperty('display', isCreator ? 'flex' : 'none', 'important');
+    if (presetsBox) {
+      presetsBox.style.setProperty('display', isCreator ? 'flex' : 'none', 'important');
     }
 
-    var events = getEventsList();
-    if (events.length === 0) {
-      contentEl.innerHTML =
+    // Если ивент запущен в режиме ТЕСТ, обычные игроки видят, что ивентов нет
+    var visibleEvent = (st && (st.mode === 'live' || isCreator)) ? st : null;
+
+    if (stopBtn) {
+      stopBtn.style.setProperty('display', (isCreator && visibleEvent) ? 'inline-flex' : 'none', 'important');
+    }
+
+    if (!visibleEvent) {
+      stage.innerHTML =
         '<div class="sai-ev-empty">' +
-          '<div style="font-size:34px; margin-bottom:10px;">📭</div>' +
+          '<div style="font-size:36px; margin-bottom:10px;">📭</div>' +
           '<div style="font-size:16px; font-weight:700; color:#e5e7eb; margin-bottom:4px;">Сейчас активных ивентов нет</div>' +
-          '<div style="font-size:13px; color:#6b7280;">Следите за обновлениями — скоро здесь появятся новые события Древа.</div>' +
+          '<div style="font-size:13px; color:#6b7280;">Когда Создатель запустит событие, оно появится прямо здесь.</div>' +
         '</div>';
       return;
     }
 
-    contentEl.innerHTML = '<div class="sai-ev-grid">' + events.map(function(ev, idx) {
-      var participants = ev.participants || [];
-      var isJoined = activeUser && participants.indexOf(activeUser.username) !== -1;
+    var modeBadge = visibleEvent.mode === 'test'
+      ? '<span style="background:#581c87; color:#f3e8ff; padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700;">🧪 ТЕСТОВЫЙ РЕЖИМ (ВИДЕН ТОЛЬКО ВАМ)</span>'
+      : '<span style="background:#065f46; color:#d1fae5; padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700;">🟢 ИВЕНТ ИДЁТ ДЛЯ ВСЕХ</span>';
 
-      var joinBtnHtml = '';
-      if (activeUser) {
-        joinBtnHtml = '<button type="button" class="sai-ev-btn js-join-ev ' + (isJoined ? '' : 'primary') + '" data-idx="' + idx + '" style="flex:1;">' +
-          (isJoined ? '✔ Вы участвуете (Отменить)' : '✋ Участвовать') +
-        '</button>';
+    // === 1. РЕНДЕР ПИКСЕЛЬ-БАТТЛА ===
+    if (visibleEvent.type === 'pixel') {
+      var uKey = user ? user.id : 'guest';
+      var lastTs = (visibleEvent.data.cooldowns && visibleEvent.data.cooldowns[uKey]) || 0;
+      var isTest = visibleEvent.mode === 'test';
+      var leftMs = isTest ? 0 : Math.max(0, (lastTs + COOLDOWN_MS) - Date.now());
+
+      var cdText = '';
+      if (!user) {
+        cdText = '⚠️ Войдите в аккаунт, чтобы ставить пиксели на полотне';
+      } else if (isTest) {
+        cdText = '🧪 Тестовый режим: кулдаун 5 минут отключён, рисуйте свободно!';
+      } else if (leftMs > 0) {
+        var mins = Math.floor(leftMs / 60000);
+        var secs = Math.floor((leftMs % 60000) / 1000);
+        cdText = '⏳ Следующий пиксель через: ' + mins + ' мин ' + (secs < 10 ? '0' : '') + secs + ' сек';
       } else {
-        joinBtnHtml = '<button type="button" class="sai-ev-btn" disabled style="flex:1; opacity:0.5; cursor:not-allowed;">Войдите, чтобы участвовать</button>';
+        cdText = '✅ Вы можете поставить 1 пиксель прямо сейчас!';
       }
 
-      var delBtnHtml = isCreator
-        ? '<button type="button" class="sai-ev-btn js-del-ev" data-idx="' + idx + '" style="background:rgba(239,68,68,0.18) !important; border-color:rgba(239,68,68,0.35) !important; color:#f87171 !important;">🗑️</button>'
-        : '';
+      var paletteHtml = PALETTE.map(function(col) {
+        return '<div class="sai-swatch ' + (col === selectedColor ? 'active' : '') + '" data-col="' + col + '" style="background:' + col + ';"></div>';
+      }).join('');
 
-      var partText = participants.length > 0
-        ? ('Участники (' + participants.length + '): ' + participants.join(', '))
-        : 'Пока никто не записался';
+      var topPainters = Object.entries(visibleEvent.data.contributors || {})
+        .sort(function(a, b) { return b[1] - a[1]; })
+        .slice(0, 5)
+        .map(function(entry) { return entry[0] + ' (' + entry[1] + ' пкс.)'; })
+        .join(', ') || 'пока никого';
 
-      return '<div class="sai-ev-card">' +
-        '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">' +
-          '<span class="sai-ev-badge">📅 ' + (ev.date || 'Скоро') + '</span>' +
-          '<span style="font-size:11px; color:#6b7280;">Создан: ' + (ev.createdAt || '') + '</span>' +
-        '</div>' +
-        '<strong style="font-size:16px; color:#fff;">' + ev.title + '</strong>' +
-        '<p style="margin:0; font-size:13px; color:#9ca3af; line-height:1.45;">' + (ev.desc || 'Без описания') + '</p>' +
-        '<div style="font-size:11.5px; color:#a78bfa; background:rgba(139,92,246,0.08); padding:6px 9px; border-radius:6px;">' + partText + '</div>' +
-        '<div style="display:flex; gap:8px; margin-top:auto; padding-top:6px;">' +
-          joinBtnHtml +
-          delBtnHtml +
-        '</div>' +
-      '</div>';
-    }).join('') + '</div>';
+      stage.innerHTML =
+        '<div class="sai-arena-box">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
+            '<strong style="font-size:17px; color:#fff;">🎨 Полотно Древа (64×64)</strong>' +
+            modeBadge +
+          '</div>' +
+          '<div style="font-size:13px; color:#34d399; font-weight:600;" id="px-status-text">' + cdText + '</div>' +
+          '<div class="sai-px-wrap">' +
+            '<canvas id="sai-px-canvas" width="' + (PX_SIZE * PX_SCALE) + '" height="' + (PX_SIZE * PX_SCALE) + '"></canvas>' +
+            '<div class="sai-palette">' + paletteHtml + '</div>' +
+          '</div>' +
+          '<div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; font-size:12px; color:#9ca3af; border-top:1px solid #1f2430; padding-top:10px;">' +
+            '<span>Всего поставлено пикселей: <strong style="color:#fff;">' + (visibleEvent.data.totalPlaced || 0) + '</strong></span>' +
+            '<span>Художники: <strong style="color:#e5e7eb;">' + topPainters + '</strong></span>' +
+          '</div>' +
+        '</div>';
 
-    // Обработчики записи на ивент
-    document.querySelectorAll('.js-join-ev').forEach(function(btn) {
-      btn.onclick = function() {
-        if (!activeUser) return;
-        var i = parseInt(btn.getAttribute('data-idx'), 10);
-        var list = getEventsList();
-        if (!list[i]) return;
-        list[i].participants = list[i].participants || [];
-        var pos = list[i].participants.indexOf(activeUser.username);
-        if (pos === -1) {
-          list[i].participants.push(activeUser.username);
-        } else {
-          list[i].participants.splice(pos, 1);
+      // Отрисовка сетки пикселей на canvas
+      var canvas = document.getElementById('sai-px-canvas');
+      if (canvas) {
+        var ctx = canvas.getContext('2d');
+        var grid = visibleEvent.data.grid || [];
+        for (var y = 0; y < PX_SIZE; y++) {
+          for (var x = 0; x < PX_SIZE; x++) {
+            ctx.fillStyle = grid[y * PX_SIZE + x] || '#161922';
+            ctx.fillRect(x * PX_SCALE, y * PX_SCALE, PX_SCALE, PX_SCALE);
+          }
         }
-        saveEventsList(list);
-        renderEventsPage();
-      };
-    });
+        // Тонкая сетка
+        ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+        ctx.lineWidth = 1;
+        for (var i = 0; i <= PX_SIZE; i++) {
+          ctx.beginPath(); ctx.moveTo(i * PX_SCALE, 0); ctx.lineTo(i * PX_SCALE, PX_SIZE * PX_SCALE); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, i * PX_SCALE); ctx.lineTo(PX_SIZE * PX_SCALE, i * PX_SCALE); ctx.stroke();
+        }
 
-    // Обработчики удаления ивента Создателем
-    document.querySelectorAll('.js-del-ev').forEach(function(btn) {
-      btn.onclick = function() {
-        if (!checkIsCreator()) return;
-        var i = parseInt(btn.getAttribute('data-idx'), 10);
-        var list = getEventsList();
-        list.splice(i, 1);
-        saveEventsList(list);
-        renderEventsPage();
-      };
-    });
+        canvas.onclick = function(e) {
+          var curSt = getEventState();
+          if (!curSt || curSt.type !== 'pixel') return;
+          if (!user) {
+            alert('Сначала войдите в аккаунт, чтобы ставить пиксели!');
+            return;
+          }
+          var isTst = curSt.mode === 'test';
+          var last = (curSt.data.cooldowns && curSt.data.cooldowns[user.id]) || 0;
+          if (!isTst && Date.now() < last + COOLDOWN_MS) {
+            return;
+          }
+
+          var rect = canvas.getBoundingClientRect();
+          var scaleX = canvas.width / rect.width;
+          var scaleY = canvas.height / rect.height;
+          var px = Math.floor(((e.clientX - rect.left) * scaleX) / PX_SCALE);
+          var py = Math.floor(((e.clientY - rect.top) * scaleY) / PX_SCALE);
+
+          if (px >= 0 && px < PX_SIZE && py >= 0 && py < PX_SIZE) {
+            curSt.data.grid[py * PX_SIZE + px] = selectedColor;
+            curSt.data.totalPlaced = (curSt.data.totalPlaced || 0) + 1;
+            curSt.data.cooldowns = curSt.data.cooldowns || {};
+            curSt.data.cooldowns[user.id] = Date.now();
+            curSt.data.contributors = curSt.data.contributors || {};
+            curSt.data.contributors[user.username] = (curSt.data.contributors[user.username] || 0) + 1;
+            saveEventState(curSt);
+            renderEventStage();
+          }
+        };
+      }
+
+      document.querySelectorAll('.sai-swatch').forEach(function(sw) {
+        sw.onclick = function() {
+          selectedColor = sw.getAttribute('data-col');
+          document.querySelectorAll('.sai-swatch').forEach(function(el) { el.classList.remove('active'); });
+          sw.classList.add('active');
+        };
+      });
+    }
+
+    // === 2. РЕНДЕР ЗАРАЖЕНИЯ СТВОЛА ===
+    if (visibleEvent.type === 'infection') {
+      var d = visibleEvent.data;
+      var isDefeated = d.virusLevel >= 100;
+      var isVictory = d.virusLevel <= 0;
+
+      var sectorsHtml = (d.sectors || []).map(function(sec, idx) {
+        var barColor = sec.infected ? '#ef4444' : '#10b981';
+        var btnHtml = '';
+        if (!isDefeated && !isVictory) {
+          if (user) {
+            btnHtml = '<button type="button" class="sai-ev-btn js-cure-sec" data-idx="' + idx + '" style="width:100%; background:' + (sec.infected ? '#7f1d1d' : '#142923') + ' !important;">' +
+              (sec.infected ? '💉 Очистить сектор (+25%)' : '🛡️ Укрепить защиту') +
+            '</button>';
+          } else {
+            btnHtml = '<button type="button" class="sai-ev-btn" disabled style="width:100%; opacity:0.5;">Войдите для защиты</button>';
+          }
+        }
+
+        return '<div class="sai-sector-card ' + (sec.infected ? 'infected' : '') + '">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center;">' +
+            '<strong style="font-size:13px; color:#fff;">' + sec.name + '</strong>' +
+            '<span style="font-size:11px; font-weight:700; color:' + barColor + ';">' + (sec.infected ? '☣️ Заражён' : '✅ Чист') + '</span>' +
+          '</div>' +
+          '<div style="font-size:11.5px; color:#9ca3af;">Целостность: ' + sec.hp + '%</div>' +
+          '<div class="sai-hp-bar"><div class="sai-hp-fill" style="width:' + sec.hp + '%; background:' + barColor + ';"></div></div>' +
+          btnHtml +
+        '</div>';
+      }).join('');
+
+      var statusBanner = '';
+      if (isVictory) {
+        statusBanner = '<div style="background:rgba(16,185,129,0.18); border:1px solid #10b981; color:#6ee7b7; padding:12px; border-radius:10px; font-weight:700; text-align:center;">🎉 ПОБЕДА! Вирус полностью изгнан из Древа Sai!</div>';
+      } else if (isDefeated) {
+        statusBanner = '<div style="background:rgba(239,68,68,0.18); border:1px solid #ef4444; color:#fca5a5; padding:12px; border-radius:10px; font-weight:700; text-align:center;">💀 ЗАРАЖЕНИЕ ЗАХВАТИЛО СТВОЛ! Требуется перезапуск карантина.</div>';
+      }
+
+      var heroesText = Object.entries(d.heroes || {})
+        .sort(function(a, b) { return b[1] - a[1]; })
+        .slice(0, 5)
+        .map(function(e) { return e[0] + ' (' + e[1] + ' очисток)'; })
+        .join(', ') || 'пока никого';
+
+      stage.innerHTML =
+        '<div class="sai-arena-box">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
+            '<strong style="font-size:17px; color:#fff;">☣️ Заражение Ствола</strong>' +
+            modeBadge +
+          '</div>' +
+          statusBanner +
+          '<div>' +
+            '<div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:5px;">' +
+              '<span>Общий уровень вируса в Древе:</span>' +
+              '<strong style="color:#ef4444;">' + d.virusLevel + '% / 100%</strong>' +
+            '</div>' +
+            '<div class="sai-hp-bar" style="height:12px !important;"><div class="sai-hp-fill" style="width:' + d.virusLevel + '%; background:linear-gradient(90deg, #f59e0b, #ef4444);"></div></div>' +
+          '</div>' +
+          '<div class="sai-inf-grid">' + sectorsHtml + '</div>' +
+          '<div style="font-size:12px; color:#9ca3af; border-top:1px solid #1f2430; padding-top:10px;">' +
+            'Защитники Древа: <strong style="color:#e5e7eb;">' + heroesText + '</strong>' +
+          '</div>' +
+        '</div>';
+
+      document.querySelectorAll('.js-cure-sec').forEach(function(btn) {
+        btn.onclick = function() {
+          if (!user) return;
+          var curSt = getEventState();
+          if (!curSt || curSt.type !== 'infection') return;
+          var i = parseInt(btn.getAttribute('data-idx'), 10);
+          var sec = curSt.data.sectors[i];
+          if (!sec) return;
+
+          sec.hp = Math.min(100, sec.hp + 25);
+          if (sec.hp >= 80) sec.infected = false;
+          curSt.data.virusLevel = Math.max(0, curSt.data.virusLevel - 6);
+          curSt.data.heroes = curSt.data.heroes || {};
+          curSt.data.heroes[user.username] = (curSt.data.heroes[user.username] || 0) + 1;
+          saveEventState(curSt);
+          renderEventStage();
+        };
+      });
+    }
+
+    // === 3. РЕНДЕР ЭНЕРГИИ СТВОЛА (ОБЩИЙ СБОР) ===
+    if (visibleEvent.type === 'core') {
+      var cd = visibleEvent.data;
+      var pct = Math.min(100, Math.round((cd.energy / cd.goal) * 100));
+      var topChargers = Object.entries(cd.contributors || {})
+        .sort(function(a, b) { return b[1] - a[1]; })
+        .slice(0, 5)
+        .map(function(e) { return e[0] + ' (' + e[1] + ' ед.)'; })
+        .join(', ') || 'пока никого';
+
+      stage.innerHTML =
+        '<div class="sai-arena-box" style="align-items:center; text-align:center;">' +
+          '<div style="width:100%; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
+            '<strong style="font-size:17px; color:#fff;">⚡ Энергия Ствола</strong>' +
+            modeBadge +
+          '</div>' +
+          '<div style="font-size:48px; margin:8px 0;">🌳⚡</div>' +
+          '<div style="font-size:22px; font-weight:800; color:#34d399;">' + cd.energy + ' / ' + cd.goal + ' ед. (' + pct + '%)</div>' +
+          '<div class="sai-hp-bar" style="max-width:480px; height:14px !important;"><div class="sai-hp-fill" style="width:' + pct + '%; background:linear-gradient(90deg, #10b981, #3b82f6);"></div></div>' +
+          (pct >= 100
+            ? '<div style="color:#6ee7b7; font-weight:700; font-size:15px;">🎉 Ядро Древа полностью заряжено!</div>'
+            : (user
+                ? '<button type="button" id="core-charge-btn" class="sai-ev-btn launch" style="padding:12px 24px !important; font-size:14px !important;">⚡ Влить энергию (+10 ед.)</button>'
+                : '<button type="button" class="sai-ev-btn" disabled style="opacity:0.5;">Войдите, чтобы заряжать ядро</button>')
+          ) +
+          '<div style="width:100%; font-size:12px; color:#9ca3af; border-top:1px solid #1f2430; padding-top:10px;">' +
+            'Лидеры заряда: <strong style="color:#e5e7eb;">' + topChargers + '</strong>' +
+          '</div>' +
+        '</div>';
+
+      var chargeBtn = document.getElementById('core-charge-btn');
+      if (chargeBtn) {
+        chargeBtn.onclick = function() {
+          if (!user) return;
+          var curSt = getEventState();
+          if (!curSt || curSt.type !== 'core') return;
+          curSt.data.energy = Math.min(curSt.data.goal, (curSt.data.energy || 0) + 10);
+          curSt.data.contributors = curSt.data.contributors || {};
+          curSt.data.contributors[user.username] = (curSt.data.contributors[user.username] || 0) + 10;
+          saveEventState(curSt);
+          renderEventStage();
+        };
+      }
+    }
+  }
+
+  // Фоновый тик для Заражения и таймера кулдауна в Пиксель-баттле
+  function startEventTicker() {
+    if (tickerInterval) clearInterval(tickerInterval);
+    tickerInterval = setInterval(function() {
+      var st = getEventState();
+      if (!st) return;
+
+      var overlay = document.getElementById('sai-events-overlay');
+      var isOpen = overlay && overlay.classList.contains('open');
+
+      if (st.type === 'infection' && st.data.virusLevel > 0 && st.data.virusLevel < 100) {
+        // Каждые 12 секунд вирус слегка распространяется на случайный сектор
+        if (!st.lastTick || Date.now() - st.lastTick >= 12000) {
+          st.lastTick = Date.now();
+          var idx = Math.floor(Math.random() * st.data.sectors.length);
+          var sec = st.data.sectors[idx];
+          sec.hp = Math.max(0, sec.hp - 12);
+          if (sec.hp < 75) sec.infected = true;
+          st.data.virusLevel = Math.min(100, st.data.virusLevel + 4);
+          saveEventState(st);
+          if (isOpen) renderEventStage();
+        }
+      }
+
+      if (st.type === 'pixel' && isOpen) {
+        var user = getActiveUser();
+        var statusEl = document.getElementById('px-status-text');
+        if (user && statusEl && st.mode !== 'test') {
+          var lastTs = (st.data.cooldowns && st.data.cooldowns[user.id]) || 0;
+          var leftMs = Math.max(0, (lastTs + COOLDOWN_MS) - Date.now());
+          if (leftMs > 0) {
+            var mins = Math.floor(leftMs / 60000);
+            var secs = Math.floor((leftMs % 60000) / 1000);
+            statusEl.textContent = '⏳ Следующий пиксель через: ' + mins + ' мин ' + (secs < 10 ? '0' : '') + secs + ' сек';
+          } else {
+            statusEl.textContent = '✅ Вы можете поставить 1 пиксель прямо сейчас!';
+          }
+        }
+      }
+    }, 1000);
   }
 
   function injectEventsButton() {
@@ -3220,7 +3664,6 @@
     evBtn.className = 'sai-nav-btn';
     evBtn.textContent = '🎉 Ивенты';
 
-    // Вставляем строго сразу после кнопки Древа
     if (brandBtn && brandBtn.nextSibling) {
       navLinks.insertBefore(evBtn, brandBtn.nextSibling);
     } else {
@@ -3228,7 +3671,7 @@
     }
 
     var overlay = document.getElementById('sai-events-overlay');
-    evBtn.onclick = function() {
+    function openEventsWindow() {
       var drawer = document.getElementById('profile-drawer');
       if (drawer) drawer.classList.remove('open');
       var treeOv = document.getElementById('sai-tree-overlay');
@@ -3236,46 +3679,38 @@
       var statsOv = document.getElementById('sai-stats-overlay');
       if (statsOv) statsOv.classList.remove('open');
 
-      renderEventsPage();
+      renderEventStage();
       if (overlay) overlay.classList.add('open');
-    };
+    }
+
+    evBtn.onclick = openEventsWindow;
+    var banner = document.getElementById('sai-infection-banner');
+    if (banner) banner.onclick = openEventsWindow;
   }
 
   function initEventsModule() {
     injectEventsButton();
+    updateGlobalBanner();
+    startEventTicker();
 
     var closeBtn = document.getElementById('ev-close-btn');
-    var createBtn = document.getElementById('ev-create-btn');
+    var stopBtn = document.getElementById('ev-stop-all-btn');
     var overlay = document.getElementById('sai-events-overlay');
 
     if (closeBtn && overlay) {
       closeBtn.onclick = function() { overlay.classList.remove('open'); };
     }
-
-    if (createBtn) {
-      createBtn.onclick = function() {
-        if (!checkIsCreator()) return;
-        var title = document.getElementById('ev-title-inp').value.trim();
-        var date = document.getElementById('ev-date-inp').value.trim();
-        var desc = document.getElementById('ev-desc-inp').value.trim();
-        if (!title) return;
-
-        var list = getEventsList();
-        list.unshift({
-          title: title,
-          date: date || 'Дата уточняется',
-          desc: desc,
-          participants: [],
-          createdAt: new Date().toLocaleDateString('ru-RU')
-        });
-        saveEventsList(list);
-
-        document.getElementById('ev-title-inp').value = '';
-        document.getElementById('ev-date-inp').value = '';
-        document.getElementById('ev-desc-inp').value = '';
-        renderEventsPage();
-      };
+    if (stopBtn) {
+      stopBtn.onclick = stopEvent;
     }
+
+    document.querySelectorAll('.js-launch-ev').forEach(function(btn) {
+      btn.onclick = function() {
+        var t = btn.getAttribute('data-type');
+        var m = btn.getAttribute('data-mode');
+        launchEvent(t, m);
+      };
+    });
   }
 
   if (document.readyState === 'loading') {
