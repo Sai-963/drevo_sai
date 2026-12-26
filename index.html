@@ -480,7 +480,11 @@
     <button class="sai-nav-btn" onclick="openTab('chats')">💬 Чаты</button>
     <button class="sai-nav-btn creator-btn" id="nav-console-btn" style="display:none;" onclick="openTab('console')">⚡ Консоль</button>
   </div>
-  <div id="auth-container"></div>
+  <div id="auth-container">
+    <button class="discord-login-btn" onclick="loginWithDiscord()">
+      <span>Привязать Discord</span>
+    </button>
+  </div>
 </header>
 
 <aside class="profile-drawer" id="profile-drawer">
@@ -505,13 +509,9 @@
   const SITE_URL = 'https://' + 'sai-963.github.io' + '/drevo_sai/';
   const REDIRECT_URI = encodeURIComponent(SITE_URL);
 
-  // Почта Создателя для верификации прав управления
   const CREATOR_EMAIL = 'sai963369skorpun@gmail.com';
-
-  // Впишите сюда ваш Discord ID (цифрами), чтобы права Создателя включались автоматически при входе через Discord
   const CREATOR_DISCORD_ID = '';
 
-  // Базовые договоры для всех игроков
   const DEFAULT_CONTRACTS = [
     {
       id: 'charter_v1',
@@ -527,7 +527,6 @@
     }
   ];
 
-  // Внешние договоры Древа с организациями и кланами
   const DEFAULT_TREATIES = [
     {
       partner: 'Совет Вольных Городов',
@@ -548,11 +547,12 @@
   ];
 
   let currentTab = 'profile';
-  let activeChatChannel = 'public'; // public | members
+  let activeChatChannel = 'public';
   let cmdHistory = ['Система управления Древа Sai готова. Введите /help для списка команд.'];
 
   function showToast(icon, sub, title) {
     const toast = document.getElementById('toast-ach');
+    if (!toast) return;
     document.getElementById('toast-icon').textContent = icon;
     document.getElementById('toast-sub').textContent = sub;
     document.getElementById('toast-title').textContent = title;
@@ -560,9 +560,8 @@
     setTimeout(() => toast.classList.remove('show'), 4000);
   }
 
-  // Проверка прав Создателя
   function isCreator() {
-    const user = JSON.parse(localStorage.getItem('sai_discord_user'));
+    const user = JSON.parse(localStorage.getItem('sai_discord_user') || 'null');
     if (!user) return false;
     if (CREATOR_DISCORD_ID && user.id === CREATOR_DISCORD_ID) return true;
     if (user.email && user.email.toLowerCase() === CREATOR_EMAIL.toLowerCase()) return true;
@@ -570,7 +569,6 @@
     return false;
   }
 
-  // Получение звания пользователя
   function getUserRank(user) {
     if (!user) return 'Гость';
     if (isCreator()) return '👑 Создатель';
@@ -578,7 +576,6 @@
     return ranks[user.tag.toLowerCase()] || ranks[user.username.toLowerCase()] || ranks[user.id] || 'Наблюдатель';
   }
 
-  // Проверка доступа в закрытый чат (принятые заявки)
   function isMember(user) {
     if (!user) return false;
     if (isCreator()) return true;
@@ -586,7 +583,6 @@
     return rank !== 'Наблюдатель' && rank !== 'Гость';
   }
 
-  // Авторизация Discord (запрашиваем identify + email для проверки почты Создателя)
   function loginWithDiscord() {
     const baseAuth = 'https://' + 'discord.com' + '/oauth2/authorize';
     const authUrl = baseAuth
@@ -642,12 +638,12 @@
   }
 
   function renderAuth() {
-    const user = JSON.parse(localStorage.getItem('sai_discord_user'));
+    const user = JSON.parse(localStorage.getItem('sai_discord_user') || 'null');
     const authContainer = document.getElementById('auth-container');
     const consoleBtn = document.getElementById('nav-console-btn');
 
     if (user) {
-      consoleBtn.style.display = isCreator() ? 'flex' : 'none';
+      if (consoleBtn) consoleBtn.style.display = isCreator() ? 'flex' : 'none';
       authContainer.innerHTML = `
         <div class="user-pill" onclick="openTab('profile')">
           <img src="${user.avatar}" alt="Avatar">
@@ -665,7 +661,7 @@
         }
       });
     } else {
-      consoleBtn.style.display = 'none';
+      if (consoleBtn) consoleBtn.style.display = 'none';
       authContainer.innerHTML = `
         <button class="discord-login-btn" onclick="loginWithDiscord()">
           <span>Привязать Discord</span>
@@ -674,9 +670,8 @@
     }
   }
 
-  // Ручное подтверждение почты Создателя (если Discord не передал email)
   function verifyCreatorEmail() {
-    const user = JSON.parse(localStorage.getItem('sai_discord_user'));
+    const user = JSON.parse(localStorage.getItem('sai_discord_user') || 'null');
     if (!user) return;
     const inputVal = document.getElementById('creator-email-input').value.trim().toLowerCase();
     if (inputVal === CREATOR_EMAIL.toLowerCase()) {
@@ -689,15 +684,13 @@
     }
   }
 
-  // Получение всех личных договоров (общих + персональных)
   function getAllPlayerContracts() {
     const custom = JSON.parse(localStorage.getItem('sai_custom_contracts') || '[]');
     return [...DEFAULT_CONTRACTS, ...custom];
   }
 
-  // Подписание договора игроком
   function signContract(contractId) {
-    const user = JSON.parse(localStorage.getItem('sai_discord_user'));
+    const user = JSON.parse(localStorage.getItem('sai_discord_user') || 'null');
     if (!user) return;
     const storageKey = 'sai_contracts_' + user.id;
     const signed = JSON.parse(localStorage.getItem(storageKey) || '{}');
@@ -710,9 +703,8 @@
     renderDrawerContent();
   }
 
-  // Предложение договора от игрока
   function submitProposal() {
-    const user = JSON.parse(localStorage.getItem('sai_discord_user'));
+    const user = JSON.parse(localStorage.getItem('sai_discord_user') || 'null');
     if (!user) {
       showToast('⚠️', 'Требуется вход', 'Привяжите Discord, чтобы предложить договор');
       return;
@@ -737,7 +729,6 @@
     renderDrawerContent();
   }
 
-  // Выполнение команд в строке Создателя
   function runCreatorCommand() {
     if (!isCreator()) return;
     const input = document.getElementById('cmd-input');
@@ -751,16 +742,11 @@
 
     if (cmd === '/help') {
       cmdHistory.push(
-        'Доступные команды:
-' +
-        '• /rank <ник_или_id> <Звание> — выдать звание и открыть доступ в чат принятых (например: /rank Player1 Ветвь Древа)
-' +
-        '• /unrank <ник_или_id> — вернуть статус Наблюдателя
-' +
-        '• /contract <ник_или_id> | <Название> | <Условия> — составить личный договор для игрока
-' +
-        '• /treaty <Клан> | <Тип> | <Условия> — добавить договор с кланом
-' +
+        'Доступные команды:\n' +
+        '• /rank <ник_или_id> <Звание> — выдать звание и открыть доступ в чат принятых\n' +
+        '• /unrank <ник_или_id> — вернуть статус Наблюдателя\n' +
+        '• /contract <ник_или_id> | <Название> | <Условия> — личный договор для игрока\n' +
+        '• /treaty <Клан> | <Тип> | <Условия> — добавить договор с кланом\n' +
         '• /clear — очистить экран консоли'
       );
     } else if (cmd === '/clear') {
@@ -828,9 +814,8 @@
     renderDrawerContent();
   }
 
-  // Отправка сообщения в мини-чат
   function sendChatMessage() {
-    const user = JSON.parse(localStorage.getItem('sai_discord_user'));
+    const user = JSON.parse(localStorage.getItem('sai_discord_user') || 'null');
     if (!user) {
       showToast('⚠️', 'Чат', 'Привяжите Discord, чтобы писать в чат');
       return;
@@ -875,7 +860,7 @@
   function renderDrawerContent() {
     const titleEl = document.getElementById('drawer-title');
     const contentEl = document.getElementById('drawer-content');
-    const user = JSON.parse(localStorage.getItem('sai_discord_user'));
+    const user = JSON.parse(localStorage.getItem('sai_discord_user') || 'null');
 
     if (currentTab === 'profile') {
       titleEl.textContent = '👤 Профиль участника';
@@ -1037,9 +1022,7 @@
       contentEl.innerHTML = `
         <div class="sai-card">
           <div style="font-size:12px; color:#fbbf24; margin-bottom:8px;">Управление званиями, договорами и дипломатией:</div>
-          <div class="cmd-log" id="cmd-log-box">${cmdHistory.join('
-
-')}</div>
+          <div class="cmd-log" id="cmd-log-box">${cmdHistory.join('\n\n')}</div>
           <div style="display:flex; gap:6px;">
             <input id="cmd-input" class="sai-input" style="margin:0; font-family:monospace;" placeholder="/help или /rank Ник Звание..." onkeydown="if(event.key==='Enter') runCreatorCommand()">
             <button onclick="runCreatorCommand()" style="padding:0 14px; background:#f59e0b; color:#000; border:none; border-radius:7px; cursor:pointer; font-weight:700;">Run</button>
@@ -1060,6 +1043,5 @@
   renderAuth();
   handleOAuthCallback();
 </script>
-
 </body>
 </html>
