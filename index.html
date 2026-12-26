@@ -1356,7 +1356,7 @@
   }
 })();
 </script>
-<!-- === МОДУЛЬ ДЕРЕВА V5 (СТВОЛ ДО ВЕРХА + КРАСИВЫЕ ВЕТВИ + ЖИВАЯ СЕРАЯ ЛИСТВА) === -->
+<!-- === ИНТЕРАКТИВНЫЙ КОНСТРУКТОР ДРЕВА SAI (V6 - ХОЛСТ С ЗУМОМ, ЛИНИЯМИ И УЗЛАМИ) === -->
 <style>
   .sai-navbar {
     top: -2px !important;
@@ -1374,181 +1374,264 @@
     left: 0 !important;
     right: 0 !important;
     bottom: 0 !important;
-    background-color: #030304 !important;
-    background: #030304 !important;
+    background-color: #050507 !important;
+    background-image: radial-gradient(#1c1f26 1px, transparent 1px) !important;
+    background-size: 26px 26px !important;
     z-index: 2147483642 !important;
     display: none !important;
     flex-direction: column !important;
-    align-items: center !important;
-    overflow-y: auto !important;
-    padding: 16px 16px 50px 16px !important;
+    overflow: hidden !important;
     font-family: system-ui, -apple-system, sans-serif !important;
     color: #e5e7eb !important;
+    user-select: none !important;
   }
   .sai-tree-overlay.open {
     display: flex !important;
   }
 
-  .sai-tree-header {
-    width: 100% !important;
-    max-width: 1060px !important;
+  /* Верхняя панель управления холстом */
+  .sai-tree-toolbar {
     display: flex !important;
     justify-content: space-between !important;
     align-items: center !important;
-    margin-bottom: 6px !important;
-    z-index: 5 !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    padding: 10px 18px !important;
+    background: rgba(11, 12, 15, 0.96) !important;
+    border-bottom: 1px solid #22252d !important;
+    z-index: 10 !important;
   }
 
-  .sai-tree-stage {
+  .sai-tb-group {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex-wrap: wrap !important;
+  }
+
+  .sai-tb-btn {
+    background: #161920 !important;
+    border: 1px solid #2e333f !important;
+    color: #e5e7eb !important;
+    padding: 6px 11px !important;
+    border-radius: 7px !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+    transition: 0.15s !important;
+  }
+  .sai-tb-btn:hover { background: #222732 !important; border-color: #4b5563 !important; }
+  .sai-tb-btn.active-mode {
+    background: #5865F2 !important;
+    border-color: #7983f5 !important;
+    color: #fff !important;
+  }
+  .sai-tb-btn.connect-mode {
+    background: #d97706 !important;
+    border-color: #f59e0b !important;
+    color: #fff !important;
+  }
+
+  /* Бесконечное поле холста */
+  .sai-viewport {
     position: relative !important;
+    flex: 1 !important;
     width: 100% !important;
-    max-width: 1060px !important;
-    height: 700px !important;
-    min-height: 700px !important;
-    background: #030304 !important;
+    height: 100% !important;
     overflow: hidden !important;
+    cursor: grab !important;
+    touch-action: none !important;
+  }
+  .sai-viewport:active {
+    cursor: grabbing !important;
+  }
+  .sai-viewport.placing-cursor {
+    cursor: crosshair !important;
   }
 
-  #sai-tree-canvas {
+  .sai-world {
     position: absolute !important;
     top: 0 !important;
     left: 0 !important;
-    width: 100% !important;
-    height: 100% !important;
-    display: block !important;
-    z-index: 1 !important;
+    width: 4000px !important;
+    height: 4000px !important;
+    transform-origin: 0 0 !important;
   }
 
-  .sai-tree-nodes-layer {
+  #sai-edges-svg {
     position: absolute !important;
     top: 0 !important;
     left: 0 !important;
-    width: 100% !important;
-    height: 100% !important;
-    z-index: 3 !important;
+    width: 4000px !important;
+    height: 4000px !important;
     pointer-events: none !important;
+    overflow: visible !important;
   }
 
-  .sai-node-card {
+  /* Карточка участника на холсте */
+  .sai-graph-node {
     position: absolute !important;
-    transform: translate(-50%, -50%) !important;
-    background: rgba(10, 11, 14, 0.9) !important;
-    border: 1px solid #6b7280 !important;
-    border-radius: 10px !important;
-    padding: 6px 10px !important;
+    transform: translate(-50%, -50%) scale(var(--node-scale, 1)) !important;
+    transform-origin: center center !important;
+    background: #101217 !important;
+    border: 1.5px solid #4b5563 !important;
+    border-radius: 12px !important;
+    padding: 8px 12px !important;
+    min-width: 104px !important;
+    max-width: 145px !important;
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
     text-align: center !important;
-    min-width: 84px !important;
-    max-width: 116px !important;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.95) !important;
-    pointer-events: auto !important;
-    transition: transform 0.2s, border-color 0.2s !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.85) !important;
+    cursor: pointer !important;
+    transition: border-color 0.15s, box-shadow 0.15s !important;
+    z-index: 3 !important;
   }
-  .sai-node-card:hover {
-    transform: translate(-50%, -52%) scale(1.06) !important;
-    border-color: #e5e7eb !important;
-    z-index: 10 !important;
+  .sai-graph-node:hover {
+    border-color: #d1d5db !important;
+    z-index: 5 !important;
   }
-
-  .sai-node-card.trunk-leader {
-    left: 50% !important;
-    top: 66% !important;
-    border: 1.5px solid #d1d5db !important;
-    background: rgba(14, 16, 20, 0.95) !important;
-    min-width: 110px !important;
-    max-width: 136px !important;
-    padding: 8px 12px !important;
-    box-shadow: 0 0 28px rgba(255, 255, 255, 0.08), 0 8px 25px #000 !important;
+  .sai-graph-node.is-root {
+    border: 2px solid #f3f4f6 !important;
+    background: linear-gradient(180deg, #1b1e26 0%, #0d0f13 100%) !important;
+    box-shadow: 0 0 30px rgba(255, 255, 255, 0.12), 0 10px 30px #000 !important;
+    z-index: 4 !important;
+  }
+  .sai-graph-node.selected-source {
+    border: 2px solid #f59e0b !important;
+    box-shadow: 0 0 20px rgba(245, 158, 11, 0.5) !important;
   }
 
-  .sai-node-avatar {
-    width: 34px !important;
-    height: 34px !important;
+  .sai-gn-ava {
+    width: 42px !important;
+    height: 42px !important;
     border-radius: 50% !important;
     object-fit: cover !important;
     border: 1.5px solid #9ca3af !important;
-    margin-bottom: 4px !important;
-    background: #111 !important;
+    margin-bottom: 5px !important;
+    background: #181b22 !important;
+    pointer-events: none !important;
   }
-  .trunk-leader .sai-node-avatar {
-    width: 48px !important;
-    height: 48px !important;
-    border: 2px solid #f3f4f6 !important;
+  .is-root .sai-gn-ava {
+    width: 54px !important;
+    height: 54px !important;
+    border: 2px solid #fff !important;
   }
-
-  .sai-node-name {
+  .sai-gn-name {
     font-weight: 700 !important;
-    font-size: 11.5px !important;
+    font-size: 12px !important;
     color: #f3f4f6 !important;
     line-height: 1.2 !important;
     word-break: break-word !important;
   }
-  .trunk-leader .sai-node-name {
-    font-size: 13px !important;
-    font-weight: 800 !important;
-    color: #ffffff !important;
-  }
-
-  .sai-node-role {
-    font-size: 9.5px !important;
+  .sai-gn-role {
+    font-size: 10px !important;
     color: #9ca3af !important;
     margin-top: 2px !important;
     line-height: 1.15 !important;
-    word-break: break-word !important;
   }
-  .trunk-leader .sai-node-role {
-    font-size: 10px !important;
-    color: #d1d5db !important;
-    font-weight: 600 !important;
+  .sai-gn-depth {
+    font-size: 9px !important;
+    color: #6b7280 !important;
+    margin-top: 3px !important;
   }
 
-  @media (max-width: 640px) {
-    .sai-tree-stage {
-      height: 550px !important;
-      min-height: 550px !important;
-    }
-    .sai-node-card {
-      min-width: 70px !important;
-      max-width: 94px !important;
-      padding: 4px 6px !important;
-    }
-    .sai-node-avatar {
-      width: 28px !important;
-      height: 28px !important;
-    }
-    .trunk-leader .sai-node-avatar {
-      width: 40px !important;
-      height: 40px !important;
-    }
-    .sai-node-name { font-size: 10px !important; }
-    .sai-node-role { font-size: 8.5px !important; }
+  .sai-gn-actions {
+    display: flex !important;
+    gap: 4px !important;
+    margin-top: 6px !important;
+  }
+  .sai-gn-mini-btn {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border: 1px solid rgba(255, 255, 255, 0.15) !important;
+    color: #e5e7eb !important;
+    border-radius: 4px !important;
+    font-size: 10px !important;
+    padding: 2px 6px !important;
+    cursor: pointer !important;
+  }
+  .sai-gn-mini-btn:hover { background: rgba(255, 255, 255, 0.18) !important; }
+  .sai-gn-mini-btn.del { color: #f87171 !important; border-color: rgba(239, 68, 68, 0.35) !important; }
+
+  /* Модальное окно создания/редактирования узла */
+  .sai-node-modal {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    background: #12141a !important;
+    border: 1px solid #374151 !important;
+    border-radius: 12px !important;
+    padding: 18px !important;
+    width: 320px !important;
+    max-width: 92vw !important;
+    z-index: 2147483646 !important;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.95) !important;
+    display: none !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+  }
+  .sai-node-modal.open { display: flex !important; }
+  .sai-nm-inp {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    background: #08090c !important;
+    border: 1px solid #2e333f !important;
+    color: #fff !important;
+    padding: 8px 10px !important;
+    border-radius: 7px !important;
+    font-size: 13px !important;
   }
 </style>
 
 <div class="sai-tree-overlay" id="sai-tree-overlay">
-  <div class="sai-tree-header">
-    <div>
-      <h2 style="margin:0; font-size:18px; color:#f3f4f6;">🌳 Древо Sai</h2>
-      <div style="font-size:12px; color:#6b7280;">Единый ствол и ветви организации</div>
+  <div class="sai-tree-toolbar">
+    <div class="sai-tb-group">
+      <strong style="font-size:15px; color:#fff; margin-right:6px;">🌳 Древо Sai</strong>
+      <button type="button" class="sai-tb-btn" id="tb-zoom-in" title="Приблизить">➕</button>
+      <button type="button" class="sai-tb-btn" id="tb-zoom-out" title="Отдалить">➖</button>
+      <button type="button" class="sai-tb-btn" id="tb-center">🎯 В центр (Sai)</button>
+      <span id="tb-zoom-label" style="font-size:11px; color:#9ca3af; min-width:38px;">100%</span>
     </div>
-    <button type="button" id="sai-close-tree" style="background:#111317; border:1px solid #2d3139; color:#fff; padding:7px 14px; border-radius:8px; cursor:pointer; font-weight:600; font-size:13px;">✕ Закрыть</button>
+
+    <!-- Инструменты Создателя -->
+    <div class="sai-tb-group" id="tb-creator-tools" style="display:none;">
+      <button type="button" class="sai-tb-btn" id="tb-mode-add">📍 Добавить место (клик по полю)</button>
+      <button type="button" class="sai-tb-btn" id="tb-mode-connect">🔗 Соединить линией</button>
+      <button type="button" class="sai-tb-btn" id="tb-clear-lines" title="Удалить все линии кроме корня">✂️ Сброс связей</button>
+    </div>
+
+    <button type="button" class="sai-tb-btn" id="sai-close-tree" style="background:#261414 !important; border-color:#5c2424 !important;">✕ Закрыть</button>
   </div>
 
-  <div class="sai-tree-stage" id="sai-tree-stage">
-    <canvas id="sai-tree-canvas"></canvas>
-    <div class="sai-tree-nodes-layer" id="sai-tree-nodes-layer"></div>
-  </div>
+  <!-- Подсказка активного режима -->
+  <div id="tb-hint-banner" style="display:none; background:#1e2230; color:#93c5fd; font-size:12px; padding:6px 16px; text-align:center; border-bottom:1px solid #2e364f;"></div>
 
-  <div id="sai-tree-admin-bar" style="display:none; width:100%; max-width:720px; background:#0d0f12; border:1px solid #262930; border-radius:10px; padding:12px 14px; margin-top:12px; z-index:5;">
-    <div style="font-size:12px; color:#9ca3af; font-weight:700; margin-bottom:8px;">Управление ветками дуба:</div>
-    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <input id="branch-nick-inp" placeholder="Ник участника..." style="flex:1; min-width:130px; background:#030304; border:1px solid #2d3139; color:#fff; padding:7px 10px; border-radius:6px; font-size:12.5px;">
-      <input id="branch-role-inp" placeholder="Звание / Ветвь..." style="flex:1; min-width:130px; background:#030304; border:1px solid #2d3139; color:#fff; padding:7px 10px; border-radius:6px; font-size:12.5px;">
-      <input id="branch-ava-inp" placeholder="URL аватарки (необязательно)..." style="flex:1; min-width:150px; background:#030304; border:1px solid #2d3139; color:#fff; padding:7px 10px; border-radius:6px; font-size:12.5px;">
-      <button type="button" id="branch-add-btn" style="background:#374151; color:#fff; border:none; padding:7px 14px; border-radius:6px; font-weight:600; cursor:pointer; font-size:12.5px;">+ На ветку</button>
+  <!-- Интерактивный холст -->
+  <div class="sai-viewport" id="sai-viewport">
+    <div class="sai-world" id="sai-world">
+      <svg id="sai-edges-svg" viewBox="0 0 4000 4000"></svg>
+      <div id="sai-nodes-container"></div>
     </div>
+  </div>
+</div>
+
+<!-- Окно настройки ячейки игрока -->
+<div class="sai-node-modal" id="sai-node-modal">
+  <strong style="font-size:15px; color:#fff;" id="nm-title">Место в Древе</strong>
+  <input id="nm-nick" class="sai-nm-inp" placeholder="Ник игрока (или выберите из списка ниже)...">
+  <select id="nm-registered-select" class="sai-nm-inp">
+    <option value="">-- Или выбрать зарегистрированного игрока --</option>
+  </select>
+  <input id="nm-role" class="sai-nm-inp" placeholder="Звание / Ветвь (например: Глава отряда)...">
+  <input id="nm-ava" class="sai-nm-inp" placeholder="URL аватарки (необязательно)...">
+  <select id="nm-parent-select" class="sai-nm-inp">
+    <option value="">-- Присоединить линией к... (необязательно) --</option>
+  </select>
+  <div style="display:flex; gap:8px; margin-top:4px;">
+    <button type="button" id="nm-save-btn" style="flex:1; background:#10b981; color:#fff; border:none; padding:8px; border-radius:7px; font-weight:600; cursor:pointer;">Сохранить</button>
+    <button type="button" id="nm-cancel-btn" style="flex:1; background:#374151; color:#fff; border:none; padding:8px; border-radius:7px; font-weight:600; cursor:pointer;">Отмена</button>
   </div>
 </div>
 
@@ -1556,20 +1639,20 @@
 (function() {
   var CREATOR_EMAIL = 'sai963369skorpun@gmail.com';
   var DEFAULT_AVA = 'https://sai-963.github.io/drevo_sai/base.jpg';
+  var WORLD_CENTER = 2000;
 
-  var BRANCH_SLOTS = [
-    { x: 19, y: 40 },
-    { x: 81, y: 40 },
-    { x: 28, y: 26 },
-    { x: 72, y: 26 },
-    { x: 50, y: 14 },
-    { x: 13, y: 50 },
-    { x: 87, y: 50 },
-    { x: 37, y: 34 },
-    { x: 63, y: 34 },
-    { x: 23, y: 16 },
-    { x: 77, y: 16 }
-  ];
+  // Состояние камеры (зум и смещение)
+  var cam = { x: 0, y: 0, scale: 1 };
+  var isPanning = false;
+  var panStart = { x: 0, y: 0 };
+
+  // Состояние конструктора
+  var toolMode = 'view'; // 'view' | 'add' | 'connect'
+  var connectSourceId = null;
+  var draggingNodeId = null;
+  var dragOffset = { x: 0, y: 0 };
+  var pendingCoords = { x: WORLD_CENTER, y: WORLD_CENTER };
+  var editingNodeId = null;
 
   function checkIsCreator() {
     try {
@@ -1583,477 +1666,379 @@
     }
   }
 
-  function findAvatarByNick(nick) {
+  function getAccountsList() {
     try {
       var accounts = JSON.parse(localStorage.getItem('sai_accounts') || '{}');
-      var target = nick.toLowerCase().replace('@', '');
-      var found = Object.values(accounts).find(function(a) {
-        return a.username.toLowerCase() === target || a.tag.toLowerCase() === target;
-      });
-      return found ? found.avatar : DEFAULT_AVA;
+      return Object.values(accounts);
     } catch (e) {
-      return DEFAULT_AVA;
+      return [];
     }
   }
 
-  function drawDetailedGrayOak() {
-    var canvas = document.getElementById('sai-tree-canvas');
-    var stage = document.getElementById('sai-tree-stage');
-    if (!canvas || !stage) return;
+  function findAvatarByNick(nick) {
+    var target = nick.toLowerCase().replace('@', '');
+    var found = getAccountsList().find(function(a) {
+      return a.username.toLowerCase() === target || a.tag.toLowerCase() === target;
+    });
+    return found ? found.avatar : DEFAULT_AVA;
+  }
 
-    var dpr = window.devicePixelRatio || 1;
-    var w = stage.clientWidth || 1000;
-    var h = stage.clientHeight || 700;
-    canvas.width = w * dpr;
-    canvas.height = h * dpr;
-
-    var ctx = canvas.getContext('2d');
-    ctx.scale(dpr, dpr);
-    ctx.clearRect(0, 0, w, h);
-
-    var seed = 55109;
-    function rand() {
-      seed = (seed * 16807) % 2147483647;
-      return (seed - 1) / 2147483646;
-    }
-
-    var cx = w * 0.5;
-    var baseY = h * 0.95;
-    var crownTopY = h * 0.13;
-    var scaleX = w / 1000;
-    var scaleY = h / 700;
-
-    // 1. Вспомогательная функция отрисовки живой ветви (плавное сужение, изгибы и кора)
-    function drawOrganicLimb(pts, wStart, wEnd, isBack) {
-      var steps = 32;
-      var leftEdge = [];
-      var rightEdge = [];
-      var spine = [];
-
-      function evalCubic(t) {
-        var u = 1 - t;
-        var tt = t * t;
-        var uu = u * u;
-        var uuu = uu * u;
-        var ttt = tt * t;
-        return {
-          x: uuu * pts[0].x + 3 * uu * t * pts[1].x + 3 * u * tt * pts[2].x + ttt * pts[3].x,
-          y: uuu * pts[0].y + 3 * uu * t * pts[1].y + 3 * u * tt * pts[2].y + ttt * pts[3].y
-        };
-      }
-
-      for (var i = 0; i <= steps; i++) {
-        var t = i / steps;
-        var p = evalCubic(t);
-        var p1 = evalCubic(Math.min(1, t + 0.015));
-        var p0 = evalCubic(Math.max(0, t - 0.015));
-        var dx = p1.x - p0.x;
-        var dy = p1.y - p0.y;
-        var len = Math.hypot(dx, dy) || 1;
-        var nx = -dy / len;
-        var ny = dx / len;
-
-        // Естественное утолщение у основания ветки (воротничок) и плавное сужение к концу
-        var flare = Math.pow(1 - t, 4) * (wStart * 0.22);
-        var halfW = ((wStart * Math.pow(1 - t, 0.85) + wEnd * t) * 0.5) + flare;
-
-        spine.push({ x: p.x, y: p.y, nx: nx, ny: ny, hw: halfW });
-        leftEdge.push({ x: p.x + nx * halfW, y: p.y + ny * halfW });
-        rightEdge.push({ x: p.x - nx * halfW, y: p.y - ny * halfW });
-      }
-
-      ctx.beginPath();
-      ctx.moveTo(leftEdge[0].x, leftEdge[0].y);
-      for (var j = 1; j < leftEdge.length; j++) ctx.lineTo(leftEdge[j].x, leftEdge[j].y);
-      for (var k = rightEdge.length - 1; k >= 0; k--) ctx.lineTo(rightEdge[k].x, rightEdge[k].y);
-      ctx.closePath();
-
-      var grad = ctx.createLinearGradient(pts[0].x, pts[0].y, pts[3].x, pts[3].y);
-      if (isBack) {
-        grad.addColorStop(0, '#23262e');
-        grad.addColorStop(0.6, '#353a45');
-        grad.addColorStop(1, '#4b5260');
-      } else {
-        grad.addColorStop(0, '#4a505c');
-        grad.addColorStop(0.4, '#6b7280');
-        grad.addColorStop(0.8, '#9ca3af');
-        grad.addColorStop(1, '#d1d5db');
-      }
-      ctx.fillStyle = grad;
-      ctx.fill();
-
-      // Тёмная тень по нижнему краю ветви
-      ctx.beginPath();
-      ctx.moveTo(rightEdge[0].x, rightEdge[0].y);
-      for (var r = 1; r < rightEdge.length; r++) ctx.lineTo(rightEdge[r].x, rightEdge[r].y);
-      ctx.strokeStyle = isBack ? 'rgba(8,9,11,0.85)' : 'rgba(14,16,20,0.88)';
-      ctx.lineWidth = Math.max(1, wStart * 0.08);
-      ctx.stroke();
-
-      // Светло-серый блик по верхней кромке
-      if (!isBack) {
-        ctx.beginPath();
-        ctx.moveTo(leftEdge[0].x, leftEdge[0].y);
-        for (var l = 1; l < leftEdge.length; l++) ctx.lineTo(leftEdge[l].x, leftEdge[l].y);
-        ctx.strokeStyle = 'rgba(243, 244, 246, 0.36)';
-        ctx.lineWidth = Math.max(0.9, wStart * 0.06);
-        ctx.stroke();
-      }
-
-      // Продольные волокна коры на толстых ветвях
-      if (wStart > 9) {
-        var lines = Math.min(4, Math.floor(wStart / 6));
-        for (var b = 0; b < lines; b++) {
-          var ratio = ((b + 1) / (lines + 1) - 0.5) * 1.3;
-          ctx.beginPath();
-          for (var s = 1; s < spine.length - 2; s++) {
-            var sp = spine[s];
-            var bx = sp.x + sp.nx * (sp.hw * ratio) + (rand() - 0.5) * 1.1;
-            var by = sp.y + sp.ny * (sp.hw * ratio) + (rand() - 0.5) * 1.1;
-            if (s === 1) ctx.moveTo(bx, by);
-            else ctx.lineTo(bx, by);
-          }
-          ctx.strokeStyle = 'rgba(15,17,22,0.45)';
-          ctx.lineWidth = 0.9;
-          ctx.stroke();
+  // Загрузка или инициализация графа (Sai всегда по центру в точке 2000, 2000)
+  function getGraphData() {
+    var raw = localStorage.getItem('sai_tree_graph_v1');
+    if (raw) {
+      try {
+        var parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) {
+          return parsed;
         }
-      }
+      } catch (e) {}
     }
-
-    // 2. Мягкая, естественная дубовая листва (облака кроны + аккуратные тёмно-серые и светло-серые листья)
-    function drawNaturalFoliage(cx, cy, rx, ry, count, isBack) {
-      // Мягкая дымка кроны внутри кластера
-      var glow = ctx.createRadialGradient(cx, cy, rx * 0.1, cx, cy, rx);
-      if (isBack) {
-        glow.addColorStop(0, 'rgba(30, 34, 42, 0.65)');
-        glow.addColorStop(1, 'rgba(30, 34, 42, 0)');
-      } else {
-        glow.addColorStop(0, 'rgba(55, 61, 74, 0.45)');
-        glow.addColorStop(1, 'rgba(55, 61, 74, 0)');
-      }
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      var backColors = ['#181b21', '#1f232b', '#272c36'];
-      var frontColors = ['#3f4552', '#525968', '#6b7280', '#8b93a2', '#aab2c0'];
-      var colors = isBack ? backColors : frontColors;
-
-      for (var i = 0; i < count; i++) {
-        var ang = rand() * Math.PI * 2;
-        var dist = Math.sqrt(rand());
-        var lx = cx + Math.cos(ang) * rx * dist;
-        var ly = cy + Math.sin(ang) * ry * dist;
-        var rot = ang + (rand() - 0.5) * 1.2;
-        var lw = (isBack ? 7 : 5.5) + rand() * 4.5;
-        var lh = lw * (1.45 + rand() * 0.35);
-
-        ctx.save();
-        ctx.translate(lx, ly);
-        ctx.rotate(rot);
-
-        // Аккуратный естественный лист с мягкими краями
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.bezierCurveTo(-lw * 0.85, -lh * 0.25, -lw * 0.75, -lh * 0.8, 0, -lh);
-        ctx.bezierCurveTo(lw * 0.75, -lh * 0.8, lw * 0.85, -lh * 0.25, 0, 0);
-        ctx.fillStyle = colors[Math.floor(rand() * colors.length)];
-        ctx.fill();
-
-        ctx.restore();
-      }
-    }
-
-    // ШАГ 1: Задний объёмный слой листвы (создаёт глубину кроны за стволом и ветками)
-    var backClusters = [
-      { x: cx, y: h * 0.16, rx: 165 * scaleX, ry: 68 * scaleY, n: 130 },
-      { x: cx - 185 * scaleX, y: h * 0.24, rx: 155 * scaleX, ry: 65 * scaleY, n: 120 },
-      { x: cx + 185 * scaleX, y: h * 0.24, rx: 155 * scaleX, ry: 65 * scaleY, n: 120 },
-      { x: cx - 310 * scaleX, y: h * 0.37, rx: 135 * scaleX, ry: 58 * scaleY, n: 100 },
-      { x: cx + 310 * scaleX, y: h * 0.37, rx: 135 * scaleX, ry: 58 * scaleY, n: 100 },
-      { x: cx - 95 * scaleX, y: h * 0.29, rx: 130 * scaleX, ry: 55 * scaleY, n: 90 },
-      { x: cx + 95 * scaleX, y: h * 0.29, rx: 130 * scaleX, ry: 55 * scaleY, n: 90 }
-    ];
-    backClusters.forEach(function(bc) {
-      drawNaturalFoliage(bc.x, bc.y, bc.rx, bc.ry, bc.n, true);
-    });
-
-    // ШАГ 2: Задние ветви, уходящие в глубину кроны
-    drawOrganicLimb([
-      { x: cx - 8 * scaleX, y: h * 0.44 },
-      { x: cx - 85 * scaleX, y: h * 0.35 },
-      { x: cx - 170 * scaleX, y: h * 0.26 },
-      { x: cx - 255 * scaleX, y: h * 0.21 }
-    ], 18 * scaleX, 2 * scaleX, true);
-
-    drawOrganicLimb([
-      { x: cx + 8 * scaleX, y: h * 0.44 },
-      { x: cx + 85 * scaleX, y: h * 0.35 },
-      { x: cx + 170 * scaleX, y: h * 0.26 },
-      { x: cx + 255 * scaleX, y: h * 0.21 }
-    ], 18 * scaleX, 2 * scaleX, true);
-
-    // ШАГ 3: ЕДИНЫЙ МОЩНЫЙ СТВОЛ ОТ ОСНОВАНИЯ ДО САМОЙ ВЕРШИНЫ КРОНЫ (без корней)
-    var baseHalfW = Math.max(32, w * 0.04);
-    var midHalfW = baseHalfW * 0.56;
-    var topHalfW = 3.5 * scaleX;
-
-    var trunkGrad = ctx.createLinearGradient(cx - baseHalfW, 0, cx + baseHalfW, 0);
-    trunkGrad.addColorStop(0, '#23262e');
-    trunkGrad.addColorStop(0.24, '#4b515e');
-    trunkGrad.addColorStop(0.5, '#828a9a');
-    trunkGrad.addColorStop(0.78, '#464c58');
-    trunkGrad.addColorStop(1, '#1d2026');
-
-    ctx.beginPath();
-    // Левая сторона ствола снизу до самой верхушки
-    ctx.moveTo(cx - baseHalfW, baseY);
-    ctx.bezierCurveTo(
-      cx - baseHalfW * 0.85, h * 0.72,
-      cx - midHalfW * 1.15, h * 0.52,
-      cx - midHalfW * 0.85, h * 0.38
-    );
-    ctx.bezierCurveTo(
-      cx - midHalfW * 0.55, h * 0.26,
-      cx - topHalfW * 2.2, h * 0.18,
-      cx - topHalfW, crownTopY
-    );
-    // Верхушка ствола
-    ctx.lineTo(cx + topHalfW, crownTopY);
-    // Правая сторона ствола сверху до основания
-    ctx.bezierCurveTo(
-      cx + topHalfW * 2.2, h * 0.18,
-      cx + midHalfW * 0.55, h * 0.26,
-      cx + midHalfW * 0.85, h * 0.38
-    );
-    ctx.bezierCurveTo(
-      cx + midHalfW * 1.15, h * 0.52,
-      cx + baseHalfW * 0.85, h * 0.72,
-      cx + baseHalfW, baseY
-    );
-    ctx.closePath();
-    ctx.fillStyle = trunkGrad;
-    ctx.fill();
-
-    // Текстура коры по всей высоте ствола (снизу доверху)
-    for (var b = 0; b < 34; b++) {
-      var frac = (b / 33) - 0.5;
-      var xBot = cx + frac * baseHalfW * 1.82;
-      var xMid = cx + frac * midHalfW * 1.65;
-      var xTop = cx + frac * topHalfW * 1.8;
-      var yStart = baseY - rand() * 18;
-      var yEnd = crownTopY + 18 + rand() * 85;
-
-      ctx.beginPath();
-      ctx.moveTo(xBot, yStart);
-      ctx.quadraticCurveTo(xMid + (rand() - 0.5) * 6, (yStart + yEnd) * 0.52, xTop, yEnd);
-      ctx.strokeStyle = b % 2 === 0 ? 'rgba(10, 12, 15, 0.58)' : 'rgba(229, 231, 235, 0.24)';
-      ctx.lineWidth = 1 + rand() * 1.5;
-      ctx.stroke();
-    }
-
-    // Плавное затухание основания ствола в чёрный фон (никаких корней)
-    var fadeGrad = ctx.createLinearGradient(0, baseY - 34, 0, baseY + 2);
-    fadeGrad.addColorStop(0, 'rgba(3, 3, 4, 0)');
-    fadeGrad.addColorStop(1, 'rgba(3, 3, 4, 1)');
-    ctx.fillStyle = fadeGrad;
-    ctx.fillRect(cx - baseHalfW - 15, baseY - 34, baseHalfW * 2 + 30, 38);
-
-    // ШАГ 4: Изящные, плавно изогнутые главные дубовые ветви, отходящие от ствола на разных уровнях
-    var limbs = [
-      // Нижний ярус раскидистых ветвей
-      {
-        pts: [
-          { x: cx - midHalfW * 0.72, y: h * 0.53 },
-          { x: cx - 125 * scaleX, y: h * 0.50 },
-          { x: cx - 255 * scaleX, y: h * 0.44 },
-          { x: cx - 385 * scaleX, y: h * 0.46 }
-        ],
-        w0: 24 * scaleX, w1: 2 * scaleX
-      },
-      {
-        pts: [
-          { x: cx + midHalfW * 0.72, y: h * 0.53 },
-          { x: cx + 125 * scaleX, y: h * 0.50 },
-          { x: cx + 255 * scaleX, y: h * 0.44 },
-          { x: cx + 385 * scaleX, y: h * 0.46 }
-        ],
-        w0: 24 * scaleX, w1: 2 * scaleX
-      },
-      // Средний ярус ветвей
-      {
-        pts: [
-          { x: cx - midHalfW * 0.58, y: h * 0.42 },
-          { x: cx - 105 * scaleX, y: h * 0.38 },
-          { x: cx - 210 * scaleX, y: h * 0.31 },
-          { x: cx - 320 * scaleX, y: h * 0.32 }
-        ],
-        w0: 21 * scaleX, w1: 2 * scaleX
-      },
-      {
-        pts: [
-          { x: cx + midHalfW * 0.58, y: h * 0.42 },
-          { x: cx + 105 * scaleX, y: h * 0.38 },
-          { x: cx + 210 * scaleX, y: h * 0.31 },
-          { x: cx + 320 * scaleX, y: h * 0.32 }
-        ],
-        w0: 21 * scaleX, w1: 2 * scaleX
-      },
-      // Верхний ярус ветвей
-      {
-        pts: [
-          { x: cx - midHalfW * 0.38, y: h * 0.31 },
-          { x: cx - 75 * scaleX, y: h * 0.27 },
-          { x: cx - 145 * scaleX, y: h * 0.20 },
-          { x: cx - 220 * scaleX, y: h * 0.19 }
-        ],
-        w0: 16 * scaleX, w1: 1.8 * scaleX
-      },
-      {
-        pts: [
-          { x: cx + midHalfW * 0.38, y: h * 0.31 },
-          { x: cx + 75 * scaleX, y: h * 0.27 },
-          { x: cx + 145 * scaleX, y: h * 0.20 },
-          { x: cx + 220 * scaleX, y: h * 0.19 }
-        ],
-        w0: 16 * scaleX, w1: 1.8 * scaleX
-      },
-      // Привершинные ветви у макушки ствола
-      {
-        pts: [
-          { x: cx - midHalfW * 0.2, y: h * 0.22 },
-          { x: cx - 45 * scaleX, y: h * 0.18 },
-          { x: cx - 85 * scaleX, y: h * 0.14 },
-          { x: cx - 125 * scaleX, y: h * 0.13 }
-        ],
-        w0: 11 * scaleX, w1: 1.5 * scaleX
-      },
-      {
-        pts: [
-          { x: cx + midHalfW * 0.2, y: h * 0.22 },
-          { x: cx + 45 * scaleX, y: h * 0.18 },
-          { x: cx + 85 * scaleX, y: h * 0.14 },
-          { x: cx + 125 * scaleX, y: h * 0.13 }
-        ],
-        w0: 11 * scaleX, w1: 1.5 * scaleX
-      },
-      // Вторичные побеги для живости кроны
-      {
-        pts: [
-          { x: cx - 165 * scaleX, y: h * 0.47 },
-          { x: cx - 210 * scaleX, y: h * 0.41 },
-          { x: cx - 255 * scaleX, y: h * 0.38 },
-          { x: cx - 295 * scaleX, y: h * 0.38 }
-        ],
-        w0: 10 * scaleX, w1: 1.2 * scaleX
-      },
-      {
-        pts: [
-          { x: cx + 165 * scaleX, y: h * 0.47 },
-          { x: cx + 210 * scaleX, y: h * 0.41 },
-          { x: cx + 255 * scaleX, y: h * 0.38 },
-          { x: cx + 295 * scaleX, y: h * 0.38 }
-        ],
-        w0: 10 * scaleX, w1: 1.2 * scaleX
-      },
-      {
-        pts: [
-          { x: cx - 135 * scaleX, y: h * 0.35 },
-          { x: cx - 165 * scaleX, y: h * 0.28 },
-          { x: cx - 205 * scaleX, y: h * 0.24 },
-          { x: cx - 250 * scaleX, y: h * 0.23 }
-        ],
-        w0: 10 * scaleX, w1: 1.2 * scaleX
-      },
-      {
-        pts: [
-          { x: cx + 135 * scaleX, y: h * 0.35 },
-          { x: cx + 165 * scaleX, y: h * 0.28 },
-          { x: cx + 205 * scaleX, y: h * 0.24 },
-          { x: cx + 250 * scaleX, y: h * 0.23 }
-        ],
-        w0: 10 * scaleX, w1: 1.2 * scaleX
-      }
-    ];
-
-    limbs.forEach(function(l) {
-      drawOrganicLimb(l.pts, l.w0, l.w1, false);
-    });
-
-    // ШАГ 5: Передний слой естественной серой листвы на ветвях (оставляет ветви и ствол хорошо видимыми)
-    var frontClusters = [
-      { x: cx - 375 * scaleX, y: h * 0.45, rx: 68 * scaleX, ry: 34 * scaleY, n: 65 },
-      { x: cx + 375 * scaleX, y: h * 0.45, rx: 68 * scaleX, ry: 34 * scaleY, n: 65 },
-      { x: cx - 305 * scaleX, y: h * 0.33, rx: 75 * scaleX, ry: 38 * scaleY, n: 75 },
-      { x: cx + 305 * scaleX, y: h * 0.33, rx: 75 * scaleX, ry: 38 * scaleY, n: 75 },
-      { x: cx - 220 * scaleX, y: h * 0.20, rx: 78 * scaleX, ry: 38 * scaleY, n: 80 },
-      { x: cx + 220 * scaleX, y: h * 0.20, rx: 78 * scaleX, ry: 38 * scaleY, n: 80 },
-      { x: cx - 115 * scaleX, y: h * 0.14, rx: 72 * scaleX, ry: 35 * scaleY, n: 75 },
-      { x: cx + 115 * scaleX, y: h * 0.14, rx: 72 * scaleX, ry: 35 * scaleY, n: 75 },
-      { x: cx, y: h * 0.12, rx: 85 * scaleX, ry: 38 * scaleY, n: 85 }
-    ];
-    frontClusters.forEach(function(fc) {
-      drawNaturalFoliage(fc.x, fc.y, fc.rx, fc.ry, fc.n, false);
-    });
+    var initial = {
+      nodes: [
+        {
+          id: 'root_sai',
+          nick: 'Sai',
+          role: 'Ствол • Создатель Древа',
+          avatar: DEFAULT_AVA,
+          x: WORLD_CENTER,
+          y: WORLD_CENTER,
+          isRoot: true
+        }
+      ],
+      edges: []
+    };
+    localStorage.setItem('sai_tree_graph_v1', JSON.stringify(initial));
+    return initial;
   }
 
-  function renderTreeNodes() {
-    var layer = document.getElementById('sai-tree-nodes-layer');
-    var adminBar = document.getElementById('sai-tree-admin-bar');
-    if (!layer) return;
+  function saveGraphData(data) {
+    localStorage.setItem('sai_tree_graph_v1', JSON.stringify(data));
+  }
+
+  // Вычисляем удалённость каждого игрока от центра (Sai) по связям (BFS)
+  function computeDistancesFromRoot(data) {
+    var dist = { 'root_sai': 0 };
+    var queue = ['root_sai'];
+    while (queue.length > 0) {
+      var curr = queue.shift();
+      var d = dist[curr];
+      data.edges.forEach(function(e) {
+        var neighbor = null;
+        if (e.from === curr) neighbor = e.to;
+        else if (e.to === curr) neighbor = e.from;
+        if (neighbor && dist[neighbor] === undefined) {
+          dist[neighbor] = d + 1;
+          queue.push(neighbor);
+        }
+      });
+    }
+    return dist;
+  }
+
+  function applyCameraTransform() {
+    var world = document.getElementById('sai-world');
+    var label = document.getElementById('tb-zoom-label');
+    if (world) {
+      world.style.transform = 'translate(' + cam.x + 'px, ' + cam.y + 'px) scale(' + cam.scale + ')';
+    }
+    if (label) {
+      label.textContent = Math.round(cam.scale * 100) + '%';
+    }
+  }
+
+  function centerCameraOnRoot() {
+    var vp = document.getElementById('sai-viewport');
+    if (!vp) return;
+    var vw = vp.clientWidth || window.innerWidth;
+    var vh = vp.clientHeight || (window.innerHeight - 110);
+    cam.scale = 1;
+    cam.x = (vw / 2) - WORLD_CENTER * cam.scale;
+    cam.y = (vh / 2) - WORLD_CENTER * cam.scale;
+    applyCameraTransform();
+  }
+
+  function zoomAt(factor, clientX, clientY) {
+    var vp = document.getElementById('sai-viewport');
+    if (!vp) return;
+    var rect = vp.getBoundingClientRect();
+    var mx = (clientX !== undefined ? clientX - rect.left : rect.width / 2);
+    var my = (clientY !== undefined ? clientY - rect.top : rect.height / 2);
+
+    var newScale = Math.min(2.4, Math.max(0.3, cam.scale * factor));
+    var ratio = newScale / cam.scale;
+
+    cam.x = mx - (mx - cam.x) * ratio;
+    cam.y = my - (my - cam.y) * ratio;
+    cam.scale = newScale;
+    applyCameraTransform();
+  }
+
+  function setToolMode(mode) {
+    toolMode = mode;
+    connectSourceId = null;
+    var vp = document.getElementById('sai-viewport');
+    var btnAdd = document.getElementById('tb-mode-add');
+    var btnConn = document.getElementById('tb-mode-connect');
+    var hint = document.getElementById('tb-hint-banner');
+
+    if (btnAdd) btnAdd.classList.toggle('active-mode', mode === 'add');
+    if (btnConn) btnConn.classList.toggle('connect-mode', mode === 'connect');
+    if (vp) vp.classList.toggle('placing-cursor', mode === 'add');
+
+    if (hint) {
+      if (mode === 'add') {
+        hint.style.display = 'block';
+        hint.textContent = '📍 Кликните в любое свободное место на поле, чтобы создать там ячейку для игрока';
+      } else if (mode === 'connect') {
+        hint.style.display = 'block';
+        hint.textContent = '🔗 Нажмите сначала на первого участника, затем на второго, чтобы соединить их ветвью (повторное соединение удалит линию)';
+      } else {
+        hint.style.display = 'none';
+      }
+    }
+    renderGraph();
+  }
+
+  function renderGraph() {
+    var svg = document.getElementById('sai-edges-svg');
+    var container = document.getElementById('sai-nodes-container');
+    var creatorTools = document.getElementById('tb-creator-tools');
+    if (!svg || !container) return;
 
     var creator = checkIsCreator();
-    if (adminBar) {
-      adminBar.style.setProperty('display', creator ? 'block' : 'none', 'important');
+    if (creatorTools) {
+      creatorTools.style.setProperty('display', creator ? 'flex' : 'none', 'important');
     }
 
-    var branches = JSON.parse(localStorage.getItem('sai_tree_branches') || '[]');
+    var data = getGraphData();
+    var distances = computeDistancesFromRoot(data);
+    var nodeMap = {};
+    data.nodes.forEach(function(n) { nodeMap[n.id] = n; });
 
-    var html =
-      '<div class="sai-node-card trunk-leader">' +
-        '<img src="' + DEFAULT_AVA + '" class="sai-node-avatar" alt="Sai">' +
-        '<div class="sai-node-name">Sai</div>' +
-        '<div class="sai-node-role">Ствол • Лидер</div>' +
-      '</div>';
+    // 1. Рисуем изогнутые ветви-линии между соединёнными аккаунтами
+    var svgHtml = '';
+    data.edges.forEach(function(edge) {
+      var n1 = nodeMap[edge.from];
+      var n2 = nodeMap[edge.to];
+      if (!n1 || !n2) return;
 
-    branches.forEach(function(b, idx) {
-      var slot = BRANCH_SLOTS[idx % BRANCH_SLOTS.length];
-      var offsetRow = Math.floor(idx / BRANCH_SLOTS.length);
-      var posX = slot.x;
-      var posY = Math.min(82, slot.y + offsetRow * 12);
+      var d1 = distances[n1.id] !== undefined ? distances[n1.id] : 3;
+      var d2 = distances[n2.id] !== undefined ? distances[n2.id] : 3;
+      var maxD = Math.max(d1, d2);
 
-      var delBtn = creator
-        ? '<button type="button" class="js-del-branch" data-idx="' + idx + '" style="margin-top:4px; background:rgba(239,68,68,0.2); border:1px solid rgba(239,68,68,0.4); color:#f87171; border-radius:4px; font-size:9px; padding:1px 6px; cursor:pointer; line-height:1.1;">✕</button>'
-        : '';
+      // Толщина и яркость линии уменьшаются по мере удаления от центра
+      var strokeW = Math.max(1.5, 4.5 - maxD * 0.7);
+      var strokeColor = maxD <= 1 ? '#9ca3af' : (maxD === 2 ? '#6b7280' : '#4b5563');
 
-      html +=
-        '<div class="sai-node-card" style="left:' + posX + '%; top:' + posY + '%;">' +
-          '<img src="' + (b.avatar || DEFAULT_AVA) + '" class="sai-node-avatar" alt="' + b.nick + '">' +
-          '<div class="sai-node-name">' + b.nick + '</div>' +
-          '<div class="sai-node-role">' + b.role + '</div>' +
-          delBtn +
-        '</div>';
+      var midX = (n1.x + n2.x) / 2;
+      var midY = (n1.y + n2.y) / 2;
+      var curveOffset = (n2.x - n1.x) * 0.08;
+
+      svgHtml += '<path d="M ' + n1.x + ' ' + n1.y + ' Q ' + (midX - curveOffset) + ' ' + (midY + curveOffset) + ' ' + n2.x + ' ' + n2.y + '" ' +
+        'stroke="' + strokeColor + '" stroke-width="' + strokeW + '" fill="none" stroke-linecap="round" />';
     });
+    svg.innerHTML = svgHtml;
 
-    layer.innerHTML = html;
+    // 2. Рисуем карточки участников (чем дальше от Sai по ветвям — тем компактнее карточка)
+    container.innerHTML = '';
+    data.nodes.forEach(function(node) {
+      var dist = distances[node.id];
+      // Масштаб карточки в зависимости от уровня ветви: центр = 1.12, 1-й уровень = 0.95, 2-й = 0.82, 3-й+ = 0.72
+      var nodeScale = 1;
+      if (node.isRoot) {
+        nodeScale = 1.12;
+      } else if (dist === undefined) {
+        nodeScale = 0.85;
+      } else {
+        nodeScale = Math.max(0.68, 1.04 - dist * 0.11);
+      }
 
-    document.querySelectorAll('.js-del-branch').forEach(function(btn) {
-      btn.onclick = function() {
-        var i = parseInt(btn.getAttribute('data-idx'), 10);
-        var list = JSON.parse(localStorage.getItem('sai_tree_branches') || '[]');
-        list.splice(i, 1);
-        localStorage.setItem('sai_tree_branches', JSON.stringify(list));
-        renderTreeNodes();
-      };
+      var el = document.createElement('div');
+      el.className = 'sai-graph-node' +
+        (node.isRoot ? ' is-root' : '') +
+        (connectSourceId === node.id ? ' selected-source' : '');
+      el.style.left = node.x + 'px';
+      el.style.top = node.y + 'px';
+      el.style.setProperty('--node-scale', nodeScale);
+
+      var levelText = node.isRoot
+        ? 'Центр ствола'
+        : (dist !== undefined ? 'Ветвь • Уровень ' + dist : 'Не привязан к ветви');
+
+      var adminBtns = '';
+      if (creator) {
+        adminBtns = '<div class="sai-gn-actions">' +
+          '<button type="button" class="sai-gn-mini-btn js-edit-node" title="Изменить">✏️</button>' +
+          (!node.isRoot ? '<button type="button" class="sai-gn-mini-btn del js-del-node" title="Удалить">✕</button>' : '') +
+        '</div>';
+      }
+
+      el.innerHTML =
+        '<img src="' + (node.avatar || DEFAULT_AVA) + '" class="sai-gn-ava" alt="">' +
+        '<div class="sai-gn-name">' + node.nick + '</div>' +
+        '<div class="sai-gn-role">' + node.role + '</div>' +
+        '<div class="sai-gn-depth">' + levelText + '</div>' +
+        adminBtns;
+
+      // Клик по узлу (в режиме соединения или обычный выбор)
+      el.addEventListener('pointerdown', function(e) {
+        if (e.target.closest('.sai-gn-mini-btn')) return;
+        e.stopPropagation();
+
+        if (creator && toolMode === 'connect') {
+          if (!connectSourceId) {
+            connectSourceId = node.id;
+            renderGraph();
+          } else if (connectSourceId !== node.id) {
+            toggleEdge(connectSourceId, node.id);
+            connectSourceId = null;
+            setToolMode('view');
+          }
+          return;
+        }
+
+        // Перетаскивание узла Создателем по полю
+        if (creator && toolMode === 'view') {
+          draggingNodeId = node.id;
+          var rect = document.getElementById('sai-world').getBoundingClientRect();
+          dragOffset.x = (e.clientX - rect.left) / cam.scale - node.x;
+          dragOffset.y = (e.clientY - rect.top) / cam.scale - node.y;
+        }
+      });
+
+      if (creator) {
+        var editBtn = el.querySelector('.js-edit-node');
+        if (editBtn) {
+          editBtn.onclick = function(e) {
+            e.stopPropagation();
+            openNodeModal(node.id, node.x, node.y);
+          };
+        }
+        var delBtn = el.querySelector('.js-del-node');
+        if (delBtn) {
+          delBtn.onclick = function(e) {
+            e.stopPropagation();
+            deleteNode(node.id);
+          };
+        }
+      }
+
+      container.appendChild(el);
     });
   }
 
-  function setupTreeAddon() {
+  function toggleEdge(id1, id2) {
+    var data = getGraphData();
+    var existingIdx = data.edges.findIndex(function(e) {
+      return (e.from === id1 && e.to === id2) || (e.from === id2 && e.to === id1);
+    });
+    if (existingIdx !== -1) {
+      data.edges.splice(existingIdx, 1);
+    } else {
+      data.edges.push({ from: id1, to: id2 });
+    }
+    saveGraphData(data);
+    renderGraph();
+  }
+
+  function deleteNode(nodeId) {
+    if (nodeId === 'root_sai') return;
+    var data = getGraphData();
+    data.nodes = data.nodes.filter(function(n) { return n.id !== nodeId; });
+    data.edges = data.edges.filter(function(e) { return e.from !== nodeId && e.to !== nodeId; });
+    saveGraphData(data);
+    renderGraph();
+  }
+
+  function openNodeModal(nodeId, x, y) {
+    editingNodeId = nodeId;
+    pendingCoords = { x: x, y: y };
+
+    var modal = document.getElementById('sai-node-modal');
+    var title = document.getElementById('nm-title');
+    var nickInp = document.getElementById('nm-nick');
+    var roleInp = document.getElementById('nm-role');
+    var avaInp = document.getElementById('nm-ava');
+    var regSel = document.getElementById('nm-registered-select');
+    var parentSel = document.getElementById('nm-parent-select');
+
+    var data = getGraphData();
+    var existingNode = nodeId ? data.nodes.find(function(n) { return n.id === nodeId; }) : null;
+
+    title.textContent = existingNode ? 'Редактировать участника' : 'Новое место на ветви';
+    nickInp.value = existingNode ? existingNode.nick : '';
+    roleInp.value = existingNode ? existingNode.role : '';
+    avaInp.value = existingNode ? existingNode.avatar : '';
+
+    // Список зарегистрированных аккаунтов для быстрого выбора
+    var accs = getAccountsList();
+    regSel.innerHTML = '<option value="">-- Или выбрать зарегистрированного игрока --</option>' +
+      accs.map(function(a) {
+        return '<option value="' + a.username + '">' + a.username + ' (@' + a.tag + ')</option>';
+      }).join('');
+
+    regSel.onchange = function() {
+      if (regSel.value) {
+        nickInp.value = regSel.value;
+        avaInp.value = findAvatarByNick(regSel.value);
+      }
+    };
+
+    // Список существующих узлов, к кому можно сразу провести линию
+    parentSel.style.display = existingNode ? 'none' : 'block';
+    parentSel.innerHTML = '<option value="root_sai">Присоединить линией к: Sai (Центр)</option>' +
+      data.nodes.filter(function(n) { return n.id !== 'root_sai'; }).map(function(n) {
+        return '<option value="' + n.id + '">Присоединить линией к: ' + n.nick + ' (' + n.role + ')</option>';
+      }).join('') +
+      '<option value="">Не соединять пока (соединить вручную)</option>';
+
+    modal.classList.add('open');
+  }
+
+  function saveNodeFromModal() {
+    var nick = document.getElementById('nm-nick').value.trim();
+    var role = document.getElementById('nm-role').value.trim() || 'Участник ветви';
+    var ava = document.getElementById('nm-ava').value.trim();
+    var parentId = document.getElementById('nm-parent-select').value;
+
+    if (!nick) return;
+
+    var data = getGraphData();
+    if (editingNodeId) {
+      var target = data.nodes.find(function(n) { return n.id === editingNodeId; });
+      if (target) {
+        target.nick = nick;
+        target.role = role;
+        if (ava) target.avatar = ava;
+      }
+    } else {
+      var newId = 'node_' + Date.now();
+      data.nodes.push({
+        id: newId,
+        nick: nick,
+        role: role,
+        avatar: ava || findAvatarByNick(nick),
+        x: Math.round(pendingCoords.x),
+        y: Math.round(pendingCoords.y),
+        isRoot: false
+      });
+      if (parentId) {
+        data.edges.push({ from: parentId, to: newId });
+      }
+    }
+
+    saveGraphData(data);
+    document.getElementById('sai-node-modal').classList.remove('open');
+    setToolMode('view');
+    renderGraph();
+  }
+
+  function setupTreeBuilder() {
     var brandBtn = document.getElementById('btn-brand-home');
     var overlay = document.getElementById('sai-tree-overlay');
     var closeBtn = document.getElementById('sai-close-tree');
-    var addBtn = document.getElementById('branch-add-btn');
+    var vp = document.getElementById('sai-viewport');
 
     if (brandBtn && overlay) {
       brandBtn.onclick = function(e) {
@@ -2061,50 +2046,114 @@
         var drawer = document.getElementById('profile-drawer');
         if (drawer) drawer.classList.remove('open');
         overlay.classList.add('open');
-        drawDetailedGrayOak();
-        renderTreeNodes();
+        setToolMode('view');
+        renderGraph();
+        centerCameraOnRoot();
       };
     }
 
     if (closeBtn && overlay) {
       closeBtn.onclick = function() {
         overlay.classList.remove('open');
+        document.getElementById('sai-node-modal').classList.remove('open');
       };
     }
 
-    window.addEventListener('resize', function() {
-      if (overlay && overlay.classList.contains('open')) {
-        drawDetailedGrayOak();
-      }
-    });
+    // Кнопки зума и центрирования
+    var zIn = document.getElementById('tb-zoom-in');
+    var zOut = document.getElementById('tb-zoom-out');
+    var zCenter = document.getElementById('tb-center');
+    if (zIn) zIn.onclick = function() { zoomAt(1.2); };
+    if (zOut) zOut.onclick = function() { zoomAt(0.82); };
+    if (zCenter) zCenter.onclick = centerCameraOnRoot;
 
-    if (addBtn) {
-      addBtn.onclick = function() {
-        var nick = document.getElementById('branch-nick-inp').value.trim();
-        var role = document.getElementById('branch-role-inp').value.trim() || 'Ветвь Древа';
-        var ava = document.getElementById('branch-ava-inp').value.trim();
-        if (!nick) return;
+    // Кнопки инструментов Создателя
+    var btnAdd = document.getElementById('tb-mode-add');
+    var btnConn = document.getElementById('tb-mode-connect');
+    var btnClear = document.getElementById('tb-clear-lines');
 
-        var list = JSON.parse(localStorage.getItem('sai_tree_branches') || '[]');
-        list.push({
-          nick: nick,
-          role: role,
-          avatar: ava || findAvatarByNick(nick)
-        });
-        localStorage.setItem('sai_tree_branches', JSON.stringify(list));
+    if (btnAdd) btnAdd.onclick = function() {
+      setToolMode(toolMode === 'add' ? 'view' : 'add');
+    };
+    if (btnConn) btnConn.onclick = function() {
+      setToolMode(toolMode === 'connect' ? 'view' : 'connect');
+    };
+    if (btnClear) btnClear.onclick = function() {
+      if (!checkIsCreator()) return;
+      var data = getGraphData();
+      data.edges = [];
+      saveGraphData(data);
+      renderGraph();
+    };
 
-        document.getElementById('branch-nick-inp').value = '';
-        document.getElementById('branch-role-inp').value = '';
-        document.getElementById('branch-ava-inp').value = '';
-        renderTreeNodes();
-      };
+    // Модальное окно сохранения
+    var saveBtn = document.getElementById('nm-save-btn');
+    var cancelBtn = document.getElementById('nm-cancel-btn');
+    if (saveBtn) saveBtn.onclick = saveNodeFromModal;
+    if (cancelBtn) cancelBtn.onclick = function() {
+      document.getElementById('sai-node-modal').classList.remove('open');
+    };
+
+    // Зум колёсиком мыши
+    if (vp) {
+      vp.addEventListener('wheel', function(e) {
+        e.preventDefault();
+        var factor = e.deltaY < 0 ? 1.12 : 0.88;
+        zoomAt(factor, e.clientX, e.clientY);
+      }, { passive: false });
+
+      // Панорамирование поля, перетаскивание узлов и клик для создания нового места
+      vp.addEventListener('pointerdown', function(e) {
+        if (e.target.closest('.sai-graph-node')) return;
+
+        // Если включён режим добавления места — ставим точку прямо туда, куда нажал Создатель
+        if (checkIsCreator() && toolMode === 'add') {
+          var rect = document.getElementById('sai-world').getBoundingClientRect();
+          var wx = (e.clientX - rect.left) / cam.scale;
+          var wy = (e.clientY - rect.top) / cam.scale;
+          openNodeModal(null, wx, wy);
+          return;
+        }
+
+        isPanning = true;
+        panStart.x = e.clientX - cam.x;
+        panStart.y = e.clientY - cam.y;
+      });
+
+      window.addEventListener('pointermove', function(e) {
+        if (draggingNodeId) {
+          var rect = document.getElementById('sai-world').getBoundingClientRect();
+          var nx = Math.round((e.clientX - rect.left) / cam.scale);
+          var ny = Math.round((e.clientY - rect.top) / cam.scale);
+          var data = getGraphData();
+          var node = data.nodes.find(function(n) { return n.id === draggingNodeId; });
+          if (node) {
+            node.x = nx - dragOffset.x;
+            node.y = ny - dragOffset.y;
+            saveGraphData(data);
+            renderGraph();
+          }
+          return;
+        }
+
+        if (isPanning) {
+          cam.x = e.clientX - panStart.x;
+          cam.y = e.clientY - panStart.y;
+          applyCameraTransform();
+        }
+      });
+
+      window.addEventListener('pointerup', function() {
+        isPanning = false;
+        draggingNodeId = null;
+      });
     }
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', setupTreeAddon);
+    document.addEventListener('DOMContentLoaded', setupTreeBuilder);
   } else {
-    setupTreeAddon();
+    setupTreeBuilder();
   }
 })();
 </script>
