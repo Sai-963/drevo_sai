@@ -1756,5 +1756,261 @@ window.SAI = (function() {
   };
 })();
 </script>
+<!-- === РАБОЧИЙ МОДУЛЬ ЧАТОВ (ВСТАВИТЬ ПЕРЕД </body>) === -->
+<style>
+  .sai-chat-layout { display: flex !important; flex: 1 !important; overflow: hidden !important; }
+  .sai-chat-side {
+    width: 220px !important; background: #090b10 !important; border-right: 1px solid #1f2430 !important;
+    padding: 12px !important; overflow-y: auto !important; flex-shrink: 0 !important;
+  }
+  .sai-room-btn {
+    width: 100% !important; text-align: left !important; background: transparent !important; border: 1px solid transparent !important;
+    color: #9ca3af !important; padding: 8px 10px !important; border-radius: 8px !important; cursor: pointer !important;
+    font-size: 12.5px !important; font-weight: 600 !important; margin-bottom: 4px !important; display: flex !important; justify-content: space-between !important;
+  }
+  .sai-room-btn.active { background: #161b26 !important; border-color: #2c3547 !important; color: #fff !important; }
+  .sai-chat-main { flex: 1 !important; display: flex !important; flex-direction: column !important; min-width: 0 !important; }
+  .sai-chat-feed { flex: 1 !important; overflow-y: auto !important; padding: 14px !important; display: flex !important; flex-direction: column !important; gap: 10px !important; }
+  .sai-msg-row { display: flex !important; gap: 10px !important; align-items: flex-start !important; background: #0f1219 !important; border: 1px solid #1c212e !important; padding: 9px 12px !important; border-radius: 10px !important; }
+  .sai-msg-ava { width: 34px !important; height: 34px !important; border-radius: 50% !important; object-fit: cover !important; cursor: pointer !important; flex-shrink: 0 !important; }
+  .sai-msg-nick { font-weight: 700 !important; font-size: 13px !important; color: #fff !important; cursor: pointer !important; }
+  .sai-msg-nick:hover { text-decoration: underline !important; }
+  .sai-msg-img { max-width: 260px !important; max-height: 220px !important; border-radius: 8px !important; margin-top: 6px !important; cursor: pointer !important; display: block !important; }
+  .sai-chat-bar { padding: 10px 14px !important; background: #0b0d12 !important; border-top: 1px solid #1f2430 !important; display: flex !important; gap: 6px !important; align-items: center !important; }
+  @media (max-width: 640px) {
+    .sai-chat-layout { flex-direction: column !important; }
+    .sai-chat-side { width: 100% !important; max-height: 110px !important; border-right: none !important; border-bottom: 1px solid #1f2430 !important; }
+  }
+</style>
+
+<div class="sai-full-overlay" id="ov-chats-v2">
+  <div class="sai-ov-bar">
+    <strong id="ch2-title">💬 Общий чат</strong>
+    <div style="display:flex;gap:6px;">
+      <button type="button" class="sai-btn warn" id="ch2-wipe-btn" style="display:none;">🧹 Очистить чат</button>
+      <button type="button" class="sai-btn danger" id="ch2-close-btn">✕ Закрыть</button>
+    </div>
+  </div>
+  <div class="sai-chat-layout">
+    <div class="sai-chat-side" id="ch2-rooms"></div>
+    <div class="sai-chat-main">
+      <div class="sai-chat-feed" id="ch2-feed"></div>
+      <div id="ch2-att-bar" style="display:none;padding:6px 14px;background:#131722;border-top:1px solid #1f2430;font-size:12px;color:#93c5fd;align-items:center;justify-content:space-between;">
+        <span id="ch2-att-name">Вложение</span>
+        <button type="button" id="ch2-att-clear" style="background:none;border:none;color:#f87171;cursor:pointer;font-weight:700;">✕ Убрать</button>
+      </div>
+      <div class="sai-chat-bar" id="ch2-composer">
+        <label class="sai-btn" title="Прикрепить файл (до 1.5 МБ)" style="margin:0;">📎<input type="file" id="ch2-file-in" style="display:none;"></label>
+        <label class="sai-btn" title="Отправить фото" style="margin:0;">📷<input type="file" id="ch2-img-in" accept="image/*" style="display:none;"></label>
+        <input id="ch2-text-in" class="sai-inp" style="margin:0;flex:1;" placeholder="Написать сообщение...">
+        <button type="button" id="ch2-send-btn" class="sai-btn ok">Отправить</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="sai-user-modal-v2" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.78);z-index:2147483647;align-items:center;justify-content:center;font-family:system-ui,sans-serif;">
+  <div class="sai-card" style="width:320px;max-width:90vw;background:#11141c !important;border:1px solid #374151 !important;" id="sai-user-modal-box-v2"></div>
+</div>
+
+<script>
+(function() {
+  var PATTERNS = [
+    { id: 'bark', name: '🌿 Узор Коры Древа', badge: '🌿' },
+    { id: 'emerald', name: '🍃 Изумрудный Лист', badge: '🍃' },
+    { id: 'runes', name: '🔮 Руны Ветвей', badge: '🔮' },
+    { id: 'gold', name: '👑 Золото Ствола', badge: '👑' }
+  ];
+
+  var curRoom = 'general';
+  var attPhoto = '';
+  var attFile = null;
+
+  function clearAtt() {
+    attPhoto = ''; attFile = null;
+    document.getElementById('ch2-att-bar').style.display = 'none';
+  }
+
+  function renderChats() {
+    var S = window.SAI;
+    if (!S) return;
+    var u = S.getUser();
+    var cr = S.isCreator();
+    var chs = S.getJ('sai_channels', {});
+    var rooms = [];
+
+    if (!u) {
+      rooms.push({ id: 'general', name: '🌐 Общий чат' });
+    } else {
+      var uTag = u.tag.toLowerCase();
+      var uName = u.username.toLowerCase();
+      var myChs = Object.keys(chs).filter(function(id) {
+        if (cr) return true;
+        var m = chs[id].members || [];
+        return m.indexOf(uTag) !== -1 || m.indexOf(uName) !== -1 || m.indexOf(u.id) !== -1;
+      });
+      if (cr || myChs.length === 0) rooms.push({ id: 'general', name: '🌐 Общий чат' });
+      myChs.forEach(function(id) { rooms.push({ id: id, name: '🔒 ' + chs[id].name }); });
+    }
+
+    if (!rooms.some(function(r) { return r.id === curRoom; })) curRoom = rooms[0].id;
+    var activeObj = rooms.find(function(r) { return r.id === curRoom; });
+    document.getElementById('ch2-title').textContent = activeObj ? activeObj.name : '💬 Чаты';
+    document.getElementById('ch2-wipe-btn').style.setProperty('display', cr ? 'inline-block' : 'none', 'important');
+
+    var rBox = document.getElementById('ch2-rooms');
+    rBox.innerHTML = rooms.map(function(r) {
+      var cnt = S.getJ('sai_chat_' + r.id, []).length;
+      return '<button type="button" class="sai-room-btn ' + (r.id===curRoom?'active':'') + '" data-r="' + r.id + '"><span>' + r.name + '</span><span style="font-size:11px;">' + cnt + '</span></button>';
+    }).join('');
+    rBox.querySelectorAll('.sai-room-btn').forEach(function(b) {
+      b.onclick = function() { curRoom = b.getAttribute('data-r'); renderChats(); };
+    });
+
+    var msgs = S.getJ('sai_chat_' + curRoom, []);
+    var feed = document.getElementById('ch2-feed');
+    if (!msgs.length) {
+      feed.innerHTML = '<div style="text-align:center;color:#6b7280;margin-top:40px;">В этом канале пока нет сообщений.</div>';
+    } else {
+      feed.innerHTML = msgs.map(function(m, idx) {
+        var v = m.authorId ? S.getJ('sai_vault_' + m.authorId, {}) : {};
+        var pat = PATTERNS.find(function(x) { return x.id === v.eq; });
+        var badge = pat ? ' ' + pat.badge : '';
+        var imgH = m.image ? '<img src="' + m.image + '" class="sai-msg-img" onclick="window.open(this.src,\'_blank\')">' : '';
+        var fileH = (m.file && m.file.dataUrl)
+          ? '<a href="' + m.file.dataUrl + '" download="' + m.file.name + '" style="display:inline-flex;align-items:center;gap:8px;background:#141824;border:1px solid #2d3548;padding:7px 11px;border-radius:8px;margin-top:6px;color:#93c5fd;text-decoration:none;font-size:12px;">📄 ' + m.file.name + ' (' + m.file.size + ')</a>'
+          : '';
+        var delB = cr ? '<button type="button" class="js-del-m2" data-i="' + idx + '" style="background:none;border:none;color:#f87171;cursor:pointer;margin-left:6px;">🗑️</button>' : '';
+
+        return '<div class="sai-msg-row">' +
+          '<img src="' + (m.avatar||S.DEFAULT_AVA) + '" class="sai-msg-ava js-u-card2" data-uid="' + (m.authorId||'') + '" data-nick="' + m.author + '">' +
+          '<div style="flex:1;min-width:0;">' +
+            '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px;">' +
+              '<span class="sai-msg-nick js-u-card2" data-uid="' + (m.authorId||'') + '" data-nick="' + m.author + '">' + m.author + badge + '</span>' +
+              '<span style="font-size:10.5px;color:#60a5fa;background:rgba(59,130,246,0.15);padding:1px 6px;border-radius:4px;">' + (m.rank||'Участник') + '</span>' +
+              '<span style="font-size:11px;color:#6b7280;margin-left:auto;">' + (m.time||'') + delB + '</span>' +
+            '</div>' +
+            (m.text ? '<div style="font-size:13.5px;color:#e5e7eb;word-break:break-word;">' + m.text + '</div>' : '') +
+            imgH + fileH +
+          '</div></div>';
+      }).join('');
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    feed.querySelectorAll('.js-del-m2').forEach(function(b) {
+      b.onclick = function() {
+        var list = S.getJ('sai_chat_' + curRoom, []);
+        list.splice(parseInt(b.getAttribute('data-i'), 10), 1);
+        S.setJ('sai_chat_' + curRoom, list);
+        renderChats();
+      };
+    });
+
+    feed.querySelectorAll('.js-u-card2').forEach(function(el) {
+      el.onclick = function() {
+        var uid = el.getAttribute('data-uid');
+        var nick = el.getAttribute('data-nick');
+        var accs = S.getJ('sai_accounts', {});
+        var target = accs[uid] || Object.values(accs).find(function(a) { return a.username === nick; });
+        var modal = document.getElementById('sai-user-modal-v2');
+        var box = document.getElementById('sai-user-modal-box-v2');
+        if (!target) {
+          box.innerHTML = '<strong>' + nick + '</strong><p style="color:#9ca3af;">Профиль не найден в базе.</p><button type="button" class="sai-btn" id="um2-close" style="width:100%;">Закрыть</button>';
+        } else {
+          var v = S.getJ('sai_vault_' + target.id, {});
+          var pat = PATTERNS.find(function(x) { return x.id === v.eq; });
+          box.innerHTML = '<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;"><img src="' + (target.avatar||S.DEFAULT_AVA) + '" style="width:52px;height:52px;border-radius:50%;"><div><strong>' + target.username + (pat ? ' ' + pat.badge : '') + '</strong><div style="font-size:12px;color:#9ca3af;">@' + target.tag + '</div><div style="font-size:12px;color:#60a5fa;">' + S.getRank(target) + '</div></div></div>' +
+            (pat ? '<div style="font-size:12px;color:#fbbf24;margin-bottom:8px;">Активный узор: ' + pat.name + '</div>' : '') +
+            '<div style="font-size:11.5px;color:#6b7280;margin-bottom:10px;">На сайте с: ' + (target.createdAt || 'недавно') + '</div>' +
+            '<button type="button" class="sai-btn" id="um2-close" style="width:100%;">Закрыть</button>';
+        }
+        modal.style.display = 'flex';
+        document.getElementById('um2-close').onclick = function() { modal.style.display = 'none'; };
+      };
+    });
+
+    document.getElementById('ch2-composer').style.display = u ? 'flex' : 'none';
+  }
+
+  document.getElementById('ch2-att-clear').onclick = clearAtt;
+  document.getElementById('ch2-close-btn').onclick = function() {
+    document.getElementById('ov-chats-v2').classList.remove('open');
+  };
+
+  document.getElementById('ch2-img-in').onchange = function(e) {
+    var f = e.target.files[0]; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function(ev) {
+      var im = new Image();
+      im.onload = function() {
+        var c = document.createElement('canvas');
+        var sc = Math.min(1, 700 / Math.max(im.width, im.height));
+        c.width = im.width * sc; c.height = im.height * sc;
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        clearAtt();
+        attPhoto = c.toDataURL('image/jpeg', 0.8);
+        document.getElementById('ch2-att-name').textContent = '📷 Фото: ' + f.name;
+        document.getElementById('ch2-att-bar').style.display = 'flex';
+      };
+      im.src = ev.target.result;
+    };
+    rd.readAsDataURL(f); e.target.value = '';
+  };
+
+  document.getElementById('ch2-file-in').onchange = function(e) {
+    var f = e.target.files[0]; if (!f) return;
+    if (f.size > 1.5 * 1024 * 1024) { window.SAI.toast('Максимальный размер файла — 1.5 МБ'); e.target.value = ''; return; }
+    var rd = new FileReader();
+    rd.onload = function(ev) {
+      clearAtt();
+      attFile = { name: f.name, size: Math.round(f.size / 1024) + ' КБ', dataUrl: ev.target.result };
+      document.getElementById('ch2-att-name').textContent = '📄 Файл: ' + f.name;
+      document.getElementById('ch2-att-bar').style.display = 'flex';
+    };
+    rd.readAsDataURL(f); e.target.value = '';
+  };
+
+  function sendMsg() {
+    var S = window.SAI;
+    var u = S.getUser(); if (!u) return;
+    var inp = document.getElementById('ch2-text-in');
+    var txt = inp.value.trim();
+    if (!txt && !attPhoto && !attFile) return;
+
+    var list = S.getJ('sai_chat_' + curRoom, []);
+    list.push({
+      author: u.username, authorId: u.id, avatar: u.avatar || S.DEFAULT_AVA, rank: S.getRank(u),
+      text: txt.replace(/</g, '&lt;'), image: attPhoto, file: attFile,
+      time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+    });
+    S.setJ('sai_chat_' + curRoom, list);
+
+    var v = S.getJ('sai_vault_' + u.id, { keys: 2, owned: [], eq: '', cnt: 0 });
+    v.cnt = (v.cnt || 0) + 1;
+    if (v.cnt % 3 === 0) v.keys = (v.keys || 0) + 1;
+    S.setJ('sai_vault_' + u.id, v);
+
+    inp.value = ''; clearAtt(); renderChats();
+  }
+
+  document.getElementById('ch2-send-btn').onclick = sendMsg;
+  document.getElementById('ch2-text-in').onkeydown = function(e) { if (e.key === 'Enter') { e.preventDefault(); sendMsg(); } };
+  document.getElementById('ch2-wipe-btn').onclick = function() {
+    if (confirm('Очистить все сообщения в этом чате?')) { window.SAI.setJ('sai_chat_' + curRoom, []); renderChats(); }
+  };
+
+  // Перехват нажатия на кнопку «💬 Чаты» в шапке
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('[data-open="chats"]');
+    if (btn) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (window.SAI) window.SAI.closeAll();
+      document.getElementById('ov-chats-v2').classList.add('open');
+      renderChats();
+    }
+  }, true);
+})();
+</script>
 </body>
 </html>
