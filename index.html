@@ -2933,5 +2933,357 @@
   }
 })();
 </script>
+<!-- === МОДУЛЬ ИВЕНТОВ ДРЕВА SAI (КНОПКА ПОСЛЕ ДРЕВА + УПРАВЛЕНИЕ СОБЫТИЯМИ) === -->
+<style>
+  .sai-events-overlay {
+    position: fixed !important;
+    top: 64px !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    background: #060709 !important;
+    z-index: 2147483643 !important;
+    display: none !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    overflow-y: auto !important;
+    padding: 20px 16px 70px 16px !important;
+    font-family: system-ui, -apple-system, sans-serif !important;
+    color: #e5e7eb !important;
+    box-sizing: border-box !important;
+  }
+  .sai-events-overlay.open {
+    display: flex !important;
+  }
+
+  .sai-events-wrap {
+    width: 100% !important;
+    max-width: 960px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 16px !important;
+  }
+
+  .sai-events-top {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+    padding-bottom: 12px !important;
+    border-bottom: 1px solid #1f232b !important;
+  }
+
+  .sai-ev-empty {
+    background: #0d0f14 !important;
+    border: 1px dashed #2a2f3b !important;
+    border-radius: 14px !important;
+    padding: 48px 20px !important;
+    text-align: center !important;
+    color: #9ca3af !important;
+  }
+
+  .sai-ev-grid {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)) !important;
+    gap: 14px !important;
+  }
+
+  .sai-ev-card {
+    background: #0e1015 !important;
+    border: 1px solid #222630 !important;
+    border-radius: 12px !important;
+    padding: 16px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+
+  .sai-ev-badge {
+    display: inline-block !important;
+    padding: 3px 8px !important;
+    border-radius: 6px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    background: rgba(168, 85, 247, 0.16) !important;
+    color: #c084fc !important;
+    border: 1px solid rgba(168, 85, 247, 0.35) !important;
+  }
+
+  .sai-ev-admin {
+    background: #0d0f14 !important;
+    border: 1px solid #262b36 !important;
+    border-radius: 12px !important;
+    padding: 14px !important;
+    display: none !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+  }
+
+  .sai-ev-inp {
+    background: #060709 !important;
+    border: 1px solid #2a2f3b !important;
+    color: #fff !important;
+    padding: 8px 10px !important;
+    border-radius: 7px !important;
+    font-size: 13px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .sai-ev-btn {
+    background: #161922 !important;
+    border: 1px solid #2e3340 !important;
+    color: #e5e7eb !important;
+    padding: 7px 13px !important;
+    border-radius: 8px !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+  }
+  .sai-ev-btn:hover { background: #222734 !important; }
+  .sai-ev-btn.primary {
+    background: #7c3aed !important;
+    border-color: #8b5cf6 !important;
+    color: #fff !important;
+  }
+  .sai-ev-btn.primary:hover { background: #6d28d9 !important; }
+</style>
+
+<div class="sai-events-overlay" id="sai-events-overlay">
+  <div class="sai-events-wrap">
+    <div class="sai-events-top">
+      <div>
+        <h2 style="margin:0; font-size:19px; color:#fff;">🎉 Ивенты Древа Sai</h2>
+        <div style="font-size:12px; color:#9ca3af;">События, сборы и мероприятия сообщества</div>
+      </div>
+      <button type="button" class="sai-ev-btn" id="ev-close-btn" style="background:#261414 !important; border-color:#5c2424 !important;">✕ Закрыть</button>
+    </div>
+
+    <!-- Панель создания ивента (видна только Создателю) -->
+    <div class="sai-ev-admin" id="sai-ev-admin-box">
+      <div style="font-size:12.5px; font-weight:700; color:#c084fc;">👑 Создать новый ивент (видно только вам):</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <input id="ev-title-inp" class="sai-ev-inp" placeholder="Название ивента..." style="flex:2; min-width:180px;">
+        <input id="ev-date-inp" class="sai-ev-inp" placeholder="Дата и время (например: 30.12 в 19:00)..." style="flex:1; min-width:160px;">
+      </div>
+      <textarea id="ev-desc-inp" class="sai-ev-inp" rows="2" placeholder="Описание и условия участия..."></textarea>
+      <div style="display:flex; justify-content:flex-end;">
+        <button type="button" class="sai-ev-btn primary" id="ev-create-btn">+ Опубликовать ивент</button>
+      </div>
+    </div>
+
+    <!-- Список ивентов или заглушка -->
+    <div id="sai-events-content"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  var CREATOR_EMAIL = 'sai963369skorpun@gmail.com';
+
+  function checkIsCreator() {
+    try {
+      var session = JSON.parse(localStorage.getItem('sai_active_session') || 'null');
+      if (!session) return false;
+      var accounts = JSON.parse(localStorage.getItem('sai_accounts') || '{}');
+      var u = accounts[session.id];
+      return !!(u && u.discordVerifiedEmail && u.discordVerifiedEmail.toLowerCase() === CREATOR_EMAIL.toLowerCase());
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function getActiveUser() {
+    try {
+      var session = JSON.parse(localStorage.getItem('sai_active_session') || 'null');
+      if (!session) return null;
+      var accounts = JSON.parse(localStorage.getItem('sai_accounts') || '{}');
+      return accounts[session.id] || null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function getEventsList() {
+    try {
+      var list = JSON.parse(localStorage.getItem('sai_events_list') || '[]');
+      return Array.isArray(list) ? list : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveEventsList(list) {
+    localStorage.setItem('sai_events_list', JSON.stringify(list));
+  }
+
+  function renderEventsPage() {
+    var contentEl = document.getElementById('sai-events-content');
+    var adminBox = document.getElementById('sai-ev-admin-box');
+    if (!contentEl) return;
+
+    var isCreator = checkIsCreator();
+    var activeUser = getActiveUser();
+
+    if (adminBox) {
+      adminBox.style.setProperty('display', isCreator ? 'flex' : 'none', 'important');
+    }
+
+    var events = getEventsList();
+    if (events.length === 0) {
+      contentEl.innerHTML =
+        '<div class="sai-ev-empty">' +
+          '<div style="font-size:34px; margin-bottom:10px;">📭</div>' +
+          '<div style="font-size:16px; font-weight:700; color:#e5e7eb; margin-bottom:4px;">Сейчас активных ивентов нет</div>' +
+          '<div style="font-size:13px; color:#6b7280;">Следите за обновлениями — скоро здесь появятся новые события Древа.</div>' +
+        '</div>';
+      return;
+    }
+
+    contentEl.innerHTML = '<div class="sai-ev-grid">' + events.map(function(ev, idx) {
+      var participants = ev.participants || [];
+      var isJoined = activeUser && participants.indexOf(activeUser.username) !== -1;
+
+      var joinBtnHtml = '';
+      if (activeUser) {
+        joinBtnHtml = '<button type="button" class="sai-ev-btn js-join-ev ' + (isJoined ? '' : 'primary') + '" data-idx="' + idx + '" style="flex:1;">' +
+          (isJoined ? '✔ Вы участвуете (Отменить)' : '✋ Участвовать') +
+        '</button>';
+      } else {
+        joinBtnHtml = '<button type="button" class="sai-ev-btn" disabled style="flex:1; opacity:0.5; cursor:not-allowed;">Войдите, чтобы участвовать</button>';
+      }
+
+      var delBtnHtml = isCreator
+        ? '<button type="button" class="sai-ev-btn js-del-ev" data-idx="' + idx + '" style="background:rgba(239,68,68,0.18) !important; border-color:rgba(239,68,68,0.35) !important; color:#f87171 !important;">🗑️</button>'
+        : '';
+
+      var partText = participants.length > 0
+        ? ('Участники (' + participants.length + '): ' + participants.join(', '))
+        : 'Пока никто не записался';
+
+      return '<div class="sai-ev-card">' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">' +
+          '<span class="sai-ev-badge">📅 ' + (ev.date || 'Скоро') + '</span>' +
+          '<span style="font-size:11px; color:#6b7280;">Создан: ' + (ev.createdAt || '') + '</span>' +
+        '</div>' +
+        '<strong style="font-size:16px; color:#fff;">' + ev.title + '</strong>' +
+        '<p style="margin:0; font-size:13px; color:#9ca3af; line-height:1.45;">' + (ev.desc || 'Без описания') + '</p>' +
+        '<div style="font-size:11.5px; color:#a78bfa; background:rgba(139,92,246,0.08); padding:6px 9px; border-radius:6px;">' + partText + '</div>' +
+        '<div style="display:flex; gap:8px; margin-top:auto; padding-top:6px;">' +
+          joinBtnHtml +
+          delBtnHtml +
+        '</div>' +
+      '</div>';
+    }).join('') + '</div>';
+
+    // Обработчики записи на ивент
+    document.querySelectorAll('.js-join-ev').forEach(function(btn) {
+      btn.onclick = function() {
+        if (!activeUser) return;
+        var i = parseInt(btn.getAttribute('data-idx'), 10);
+        var list = getEventsList();
+        if (!list[i]) return;
+        list[i].participants = list[i].participants || [];
+        var pos = list[i].participants.indexOf(activeUser.username);
+        if (pos === -1) {
+          list[i].participants.push(activeUser.username);
+        } else {
+          list[i].participants.splice(pos, 1);
+        }
+        saveEventsList(list);
+        renderEventsPage();
+      };
+    });
+
+    // Обработчики удаления ивента Создателем
+    document.querySelectorAll('.js-del-ev').forEach(function(btn) {
+      btn.onclick = function() {
+        if (!checkIsCreator()) return;
+        var i = parseInt(btn.getAttribute('data-idx'), 10);
+        var list = getEventsList();
+        list.splice(i, 1);
+        saveEventsList(list);
+        renderEventsPage();
+      };
+    });
+  }
+
+  function injectEventsButton() {
+    var navLinks = document.querySelector('.sai-nav-links');
+    var brandBtn = document.getElementById('btn-brand-home');
+    if (!navLinks || document.getElementById('btn-tab-events')) return;
+
+    var evBtn = document.createElement('button');
+    evBtn.type = 'button';
+    evBtn.id = 'btn-tab-events';
+    evBtn.className = 'sai-nav-btn';
+    evBtn.textContent = '🎉 Ивенты';
+
+    // Вставляем строго сразу после кнопки Древа
+    if (brandBtn && brandBtn.nextSibling) {
+      navLinks.insertBefore(evBtn, brandBtn.nextSibling);
+    } else {
+      navLinks.appendChild(evBtn);
+    }
+
+    var overlay = document.getElementById('sai-events-overlay');
+    evBtn.onclick = function() {
+      var drawer = document.getElementById('profile-drawer');
+      if (drawer) drawer.classList.remove('open');
+      var treeOv = document.getElementById('sai-tree-overlay');
+      if (treeOv) treeOv.classList.remove('open');
+      var statsOv = document.getElementById('sai-stats-overlay');
+      if (statsOv) statsOv.classList.remove('open');
+
+      renderEventsPage();
+      if (overlay) overlay.classList.add('open');
+    };
+  }
+
+  function initEventsModule() {
+    injectEventsButton();
+
+    var closeBtn = document.getElementById('ev-close-btn');
+    var createBtn = document.getElementById('ev-create-btn');
+    var overlay = document.getElementById('sai-events-overlay');
+
+    if (closeBtn && overlay) {
+      closeBtn.onclick = function() { overlay.classList.remove('open'); };
+    }
+
+    if (createBtn) {
+      createBtn.onclick = function() {
+        if (!checkIsCreator()) return;
+        var title = document.getElementById('ev-title-inp').value.trim();
+        var date = document.getElementById('ev-date-inp').value.trim();
+        var desc = document.getElementById('ev-desc-inp').value.trim();
+        if (!title) return;
+
+        var list = getEventsList();
+        list.unshift({
+          title: title,
+          date: date || 'Дата уточняется',
+          desc: desc,
+          participants: [],
+          createdAt: new Date().toLocaleDateString('ru-RU')
+        });
+        saveEventsList(list);
+
+        document.getElementById('ev-title-inp').value = '';
+        document.getElementById('ev-date-inp').value = '';
+        document.getElementById('ev-desc-inp').value = '';
+        renderEventsPage();
+      };
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initEventsModule);
+  } else {
+    initEventsModule();
+  }
+})();
+</script>
 </body>
 </html>
