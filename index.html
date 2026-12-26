@@ -336,12 +336,24 @@
             modal.classList.remove('show'); showcase.style.pointerEvents = 'auto';
         });
     </script>\
-<!-- === СТИЛИ ПАНЕЛИ ДРЕВА SAI (V9 - ОБЩИЙ ЧАТ И СПЛОШНОЙ ЧЁРНЫЙ ФОН ШАПКИ) === -->
+<!-- === СТИЛИ ПАНЕЛИ ДРЕВА SAI (V10 - ИСПРАВЛЕНЫ ЩЕЛИ В ШАПКЕ И КЛИКИ) === -->
 <style>
+  html, body {
+    margin: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    padding-bottom: 0 !important;
+  }
+  body {
+    padding-top: 66px !important;
+  }
+
   .sai-navbar {
     position: fixed !important;
-    top: 0 !important; left: 0 !important; right: 0 !important;
-    width: 100% !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100vw !important;
     min-height: 64px !important;
     background-color: #0b0c0e !important;
     background: #0b0c0e !important;
@@ -349,7 +361,8 @@
     display: flex !important;
     justify-content: space-between !important;
     align-items: center !important;
-    padding: 8px 20px !important;
+    padding: 8px 16px !important;
+    gap: 10px !important;
     z-index: 2147483640 !important;
     font-family: system-ui, -apple-system, sans-serif !important;
     color: #fff !important;
@@ -357,7 +370,10 @@
     box-sizing: border-box !important;
     margin: 0 !important;
   }
-  body { padding-top: 72px !important; }
+
+  .sai-navbar * {
+    box-sizing: border-box !important;
+  }
 
   .sai-nav-links {
     display: flex !important;
@@ -365,9 +381,24 @@
     align-items: center !important;
     flex-wrap: wrap !important;
     background-color: #0b0c0e !important;
+    background: #0b0c0e !important;
+    padding: 0 !important;
+    margin: 0 !important;
     pointer-events: auto !important;
   }
+
+  #auth-container {
+    display: flex !important;
+    align-items: center !important;
+    background-color: #0b0c0e !important;
+    background: #0b0c0e !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    flex-shrink: 0 !important;
+  }
+
   .sai-brand-btn {
+    background-color: #14161b !important;
     background: #14161b !important;
     border: 1px solid #2a2e37 !important;
     color: #fff !important;
@@ -383,10 +414,12 @@
     pointer-events: auto !important;
     position: relative !important;
     z-index: 2147483641 !important;
+    margin: 0 !important;
   }
   .sai-brand-btn:hover { background: #1e222a !important; border-color: #4b5563 !important; }
 
   .sai-nav-btn {
+    background-color: #14161b !important;
     background: #14161b !important;
     border: 1px solid #2a2e37 !important;
     color: #e5e7eb !important;
@@ -402,28 +435,35 @@
     position: relative !important;
     z-index: 2147483641 !important;
     touch-action: manipulation !important;
+    margin: 0 !important;
   }
   .sai-nav-btn:hover { background: #1f232c !important; color: #fff !important; }
   .sai-nav-btn.creator-btn { border-color: #f59e0b !important; color: #fbbf24 !important; background: #261d0d !important; }
 
   .discord-login-btn {
-    background: #5865F2 !important; color: #fff !important; border: none !important;
+    background-color: #5865F2 !important;
+    background: #5865F2 !important;
+    color: #fff !important; border: none !important;
     padding: 9px 16px !important; border-radius: 8px !important; font-weight: 600 !important;
     cursor: pointer !important; display: inline-flex !important; align-items: center !important; gap: 8px !important;
     pointer-events: auto !important;
     position: relative !important;
     z-index: 2147483641 !important;
     touch-action: manipulation !important;
+    margin: 0 !important;
   }
   .discord-login-btn:hover { background: #4752C4 !important; }
 
   .user-pill {
     display: inline-flex !important; align-items: center !important; gap: 10px !important;
-    background: #181b22 !important; padding: 5px 12px 5px 6px !important;
+    background-color: #181b22 !important;
+    background: #181b22 !important;
+    padding: 5px 12px 5px 6px !important;
     border-radius: 30px !important; cursor: pointer !important; border: 1px solid #2e3340 !important;
     pointer-events: auto !important;
     position: relative !important;
     z-index: 2147483641 !important;
+    margin: 0 !important;
   }
   .user-pill img { width: 32px !important; height: 32px !important; border-radius: 50% !important; object-fit: cover !important; }
 
@@ -538,7 +578,7 @@
     <button type="button" class="sai-nav-btn" id="btn-tab-chats">💬 Чаты</button>
     <button type="button" class="sai-nav-btn creator-btn" id="btn-tab-console" style="display:none;">⚡ Консоль</button>
   </div>
-  <div id="auth-container" style="background-color: #0b0c0e !important;">
+  <div id="auth-container">
     <button type="button" class="discord-login-btn" id="btn-tab-auth">Вход / Регистрация</button>
   </div>
 </header>
@@ -1316,6 +1356,5 @@
   }
 })();
 </script>
-
 </body>
 </html>
