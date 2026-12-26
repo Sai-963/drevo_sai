@@ -336,7 +336,7 @@
             modal.classList.remove('show'); showcase.style.pointerEvents = 'auto';
         });
     </script>\
-<!-- === СТИЛИ ПАНЕЛИ ДРЕВА SAI (V6 - ЧИСТЫЙ DOM БЕЗ INNERHTML ДЛЯ КНОПОК) === -->
+<!-- === СТИЛИ ПАНЕЛИ ДРЕВА SAI (V7 - С ГЛАЗИКОМ ДЛЯ ПАРОЛЯ) === -->
 <style>
   .sai-navbar {
     position: fixed !important;
@@ -428,6 +428,33 @@
     color: #fff !important; padding: 10px 12px !important; border-radius: 7px !important; font-size: 13px !important;
     margin-bottom: 8px !important; font-family: inherit !important;
   }
+  .sai-pwd-wrap {
+    position: relative !important;
+    width: 100% !important;
+    margin-bottom: 8px !important;
+  }
+  .sai-pwd-wrap .sai-input {
+    margin-bottom: 0 !important;
+    padding-right: 40px !important;
+  }
+  .sai-eye-btn {
+    position: absolute !important;
+    right: 6px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    background: none !important;
+    border: none !important;
+    color: #aaa !important;
+    cursor: pointer !important;
+    font-size: 16px !important;
+    padding: 4px 6px !important;
+    line-height: 1 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  .sai-eye-btn:hover { color: #fff !important; }
+
   .sai-badge {
     display: inline-block !important; padding: 3px 8px !important; border-radius: 6px !important;
     font-size: 11px !important; font-weight: 700 !important; text-transform: uppercase !important;
@@ -535,6 +562,26 @@
 
   function hashPassword(pwd) {
     return btoa(unescape(encodeURIComponent('sai_salt_' + pwd)));
+  }
+
+  function bindPasswordEyes() {
+    document.querySelectorAll('.sai-eye-btn').forEach(function(eyeBtn) {
+      eyeBtn.onclick = function(e) {
+        e.preventDefault();
+        var targetId = eyeBtn.getAttribute('data-target');
+        var inp = document.getElementById(targetId);
+        if (!inp) return;
+        if (inp.type === 'password') {
+          inp.type = 'text';
+          eyeBtn.textContent = '🙈';
+          eyeBtn.title = 'Скрыть пароль';
+        } else {
+          inp.type = 'password';
+          eyeBtn.textContent = '👁️';
+          eyeBtn.title = 'Показать пароль';
+        }
+      };
+    });
   }
 
   function getCurrentUser() {
@@ -977,18 +1024,28 @@
               '</div>' +
             '</div>' +
             '<p style="font-size:12px; color:#ccc; margin-top:0;">Придумайте обязательный пароль для входа в ваш аккаунт на сайте:</p>' +
-            '<input id="reg-password" type="password" class="sai-input" placeholder="Придумайте пароль (мин. 4 символа)...">' +
-            '<input id="reg-password-confirm" type="password" class="sai-input" placeholder="Повторите пароль...">' +
+            '<div class="sai-pwd-wrap">' +
+              '<input id="reg-password" type="password" class="sai-input" placeholder="Придумайте пароль (мин. 4 символа)...">' +
+              '<button type="button" class="sai-eye-btn" data-target="reg-password" title="Показать пароль">👁️</button>' +
+            '</div>' +
+            '<div class="sai-pwd-wrap">' +
+              '<input id="reg-password-confirm" type="password" class="sai-input" placeholder="Повторите пароль...">' +
+              '<button type="button" class="sai-eye-btn" data-target="reg-password-confirm" title="Показать пароль">👁️</button>' +
+            '</div>' +
             '<button type="button" id="act-complete-reg" class="sign-btn">Завершить регистрацию</button>' +
           '</div>';
 
+        bindPasswordEyes();
         document.getElementById('act-complete-reg').onclick = completeRegistration;
       } else {
         contentEl.innerHTML =
           '<div class="sai-card">' +
             '<strong style="font-size:14px; display:block; margin-bottom:8px;">🔑 Вход в существующий аккаунт</strong>' +
             '<input id="login-ident" class="sai-input" placeholder="Ник Discord или почта...">' +
-            '<input id="login-password" type="password" class="sai-input" placeholder="Ваш пароль...">' +
+            '<div class="sai-pwd-wrap">' +
+              '<input id="login-password" type="password" class="sai-input" placeholder="Ваш пароль...">' +
+              '<button type="button" class="sai-eye-btn" data-target="login-password" title="Показать пароль">👁️</button>' +
+            '</div>' +
             '<button type="button" id="act-login-pwd" class="sign-btn" style="background:#5865F2; margin-bottom:12px;">Войти</button>' +
             '<div style="border-top:1px solid rgba(255,255,255,0.1); padding-top:12px; text-align:center;">' +
               '<div style="font-size:12px; color:#aaa; margin-bottom:8px;">Нет аккаунта? Зарегистрируйтесь через Discord:</div>' +
@@ -996,6 +1053,7 @@
             '</div>' +
           '</div>';
 
+        bindPasswordEyes();
         document.getElementById('act-login-pwd').onclick = loginWithPassword;
         document.getElementById('act-discord-oauth').onclick = startDiscordOAuth;
       }
