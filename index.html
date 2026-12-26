@@ -336,31 +336,31 @@
             modal.classList.remove('show'); showcase.style.pointerEvents = 'auto';
         });
     </script>\
-<!-- === СТИЛИ ПАНЕЛИ ПРОФИЛЯ И ДОГОВОРОВ === -->
+<!-- === СТИЛИ ПАНЕЛИ ДРЕВА SAI: КОНСОЛЬ, ДОГОВОРЫ И ЧАТЫ === -->
 <style>
   .sai-navbar {
     position: fixed;
     top: 0; left: 0; right: 0;
     height: 64px;
-    background: rgba(18, 20, 24, 0.92);
+    background: rgba(16, 18, 22, 0.95);
     backdrop-filter: blur(12px);
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 0 24px;
+    padding: 0 20px;
     z-index: 9999;
     font-family: system-ui, -apple-system, sans-serif;
     color: #fff;
   }
   body { padding-top: 64px !important; }
 
-  .sai-nav-links { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .sai-nav-links { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .sai-nav-btn {
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(255, 255, 255, 0.1);
     color: #ddd;
-    padding: 7px 14px;
+    padding: 7px 12px;
     border-radius: 8px;
     cursor: pointer;
     font-size: 13px;
@@ -371,6 +371,7 @@
     gap: 6px;
   }
   .sai-nav-btn:hover { background: rgba(255, 255, 255, 0.14); color: #fff; border-color: rgba(255,255,255,0.25); }
+  .sai-nav-btn.creator-btn { border-color: rgba(245, 158, 11, 0.4); color: #fbbf24; background: rgba(245, 158, 11, 0.08); }
 
   .discord-login-btn {
     background: #5865F2; color: #fff; border: none;
@@ -391,19 +392,28 @@
 
   /* Выдвижная панель (Drawer) */
   .profile-drawer {
-    position: fixed; top: 64px; right: -420px; width: 380px; max-width: 92vw; height: calc(100vh - 64px);
-    background: #16181d; border-left: 1px solid rgba(255,255,255,0.1);
-    padding: 24px; z-index: 9998; transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: fixed; top: 64px; right: -450px; width: 410px; max-width: 95vw; height: calc(100vh - 64px);
+    background: #14161b; border-left: 1px solid rgba(255,255,255,0.1);
+    padding: 20px; z-index: 9998; transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     color: #fff; font-family: system-ui, sans-serif; overflow-y: auto;
-    box-shadow: -10px 0 30px rgba(0,0,0,0.6);
+    box-shadow: -10px 0 30px rgba(0,0,0,0.65);
+    display: flex; flex-direction: column;
   }
   .profile-drawer.open { right: 0; }
 
-  /* Карточки внутри панели */
+  /* Карточки и формы */
   .sai-card {
     background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
     border-radius: 10px; padding: 14px; margin-bottom: 12px;
   }
+  .sai-input, .sai-textarea {
+    width: 100%; box-sizing: border-box;
+    background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.15);
+    color: #fff; padding: 9px 12px; border-radius: 7px; font-size: 13px;
+    margin-bottom: 8px; font-family: inherit;
+  }
+  .sai-input:focus, .sai-textarea:focus { outline: none; border-color: #5865F2; }
+
   .sai-badge {
     display: inline-block; padding: 3px 8px; border-radius: 6px;
     font-size: 11px; font-weight: 700; text-transform: uppercase;
@@ -411,14 +421,42 @@
   .badge-signed { background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); }
   .badge-pending { background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); }
   .badge-neutral { background: rgba(99, 102, 241, 0.15); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.3); }
+  .badge-creator { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.5); }
 
   .sign-btn {
-    margin-top: 10px; width: 100%; padding: 8px;
+    margin-top: 8px; width: 100%; padding: 8px;
     background: #10b981; color: #fff; border: none; border-radius: 6px;
     font-weight: 600; cursor: pointer; font-size: 13px; transition: 0.2s;
   }
   .sign-btn:hover { background: #059669; }
   .sign-btn:disabled { background: #374151; color: #9ca3af; cursor: not-allowed; }
+
+  /* Чат */
+  .chat-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .chat-tab {
+    flex: 1; padding: 8px; text-align: center; font-size: 12px; font-weight: 700;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+    color: #aaa; border-radius: 7px; cursor: pointer;
+  }
+  .chat-tab.active { background: #5865F2; color: #fff; border-color: #5865F2; }
+
+  .chat-box {
+    height: 310px; overflow-y: auto; background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(255,255,255,0.08); border-radius: 10px;
+    padding: 12px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .chat-msg {
+    background: rgba(255,255,255,0.05); padding: 8px 10px; border-radius: 8px; font-size: 13px;
+  }
+  .chat-msg-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-size: 11px; }
+
+  /* Консоль Создателя */
+  .cmd-log {
+    background: #0b0c0e; border: 1px solid rgba(245, 158, 11, 0.3);
+    border-radius: 8px; padding: 10px; font-family: monospace; font-size: 12px;
+    color: #10b981; height: 150px; overflow-y: auto; margin-bottom: 10px;
+    white-space: pre-wrap;
+  }
 
   /* Всплывающее уведомление */
   .toast-ach {
@@ -436,60 +474,61 @@
 <!-- === РАЗМЕТКА ШАПКИ И МЕНЮ === -->
 <header class="sai-navbar">
   <div class="sai-nav-links">
-    <strong style="letter-spacing: 1px; margin-right: 6px;">🌳 ДРЕВО SAI</strong>
-    <button class="sai-nav-btn" onclick="openTab('my-contracts')">📜 Мои договоры</button>
-    <button class="sai-nav-btn" onclick="openTab('clan-treaties')">🤝 Договоры Древа</button>
-    <button class="sai-nav-btn" onclick="openTab('profile')">👤 Профиль</button>
+    <strong style="letter-spacing: 1px; margin-right: 4px;">🌳 ДРЕВО SAI</strong>
+    <button class="sai-nav-btn" onclick="openTab('my-contracts')">📜 Договоры</button>
+    <button class="sai-nav-btn" onclick="openTab('clan-treaties')">🤝 Дипломатия</button>
+    <button class="sai-nav-btn" onclick="openTab('chats')">💬 Чаты</button>
+    <button class="sai-nav-btn creator-btn" id="nav-console-btn" style="display:none;" onclick="openTab('console')">⚡ Консоль</button>
   </div>
   <div id="auth-container"></div>
 </header>
 
 <aside class="profile-drawer" id="profile-drawer">
-  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; padding-bottom:12px; border-bottom:1px solid rgba(255,255,255,0.1);">
-    <h3 style="margin:0; font-size:18px;" id="drawer-title">Меню Древа</h3>
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid rgba(255,255,255,0.1);">
+    <h3 style="margin:0; font-size:17px;" id="drawer-title">Меню Древа</h3>
     <button onclick="closeDrawer()" style="background:none;border:none;color:#888;font-size:20px;cursor:pointer;">✕</button>
   </div>
-  <div id="drawer-content"></div>
+  <div id="drawer-content" style="flex:1;"></div>
 </aside>
 
 <div class="toast-ach" id="toast-ach">
-  <span style="font-size: 28px;" id="toast-icon">📜</span>
+  <span style="font-size: 26px;" id="toast-icon">📜</span>
   <div>
     <div style="font-size: 11px; text-transform: uppercase; color: #10b981; font-weight: 700;" id="toast-sub">Уведомление</div>
     <div style="font-weight: 600; font-size: 14px;" id="toast-title">Текст</div>
   </div>
 </div>
 
-<!-- === ЛОГИКА DISCORD OAUTH2 И ДОГОВОРОВ === -->
+<!-- === ЛОГИКА DISCORD OAUTH2, КОНСОЛИ СОЗДАТЕЛЯ, ДОГОВОРОВ И ЧАТОВ === -->
 <script>
   const DISCORD_CLIENT_ID = '1586156742914474087';
   const SITE_URL = 'https://' + 'sai-963.github.io' + '/drevo_sai/';
   const REDIRECT_URI = encodeURIComponent(SITE_URL);
 
-  // 1. ЛИЧНЫЕ ДОГОВОРЫ ИГРОКА (можно редактировать и добавлять новые)
-  const PLAYER_CONTRACTS = [
+  // Почта Создателя для верификации прав управления
+  const CREATOR_EMAIL = 'sai963369skorpun@gmail.com';
+
+  // Впишите сюда ваш Discord ID (цифрами), чтобы права Создателя включались автоматически при входе через Discord
+  const CREATOR_DISCORD_ID = '';
+
+  // Базовые договоры для всех игроков
+  const DEFAULT_CONTRACTS = [
     {
       id: 'charter_v1',
+      target: 'all',
       title: 'Устав Древа и Пакт о неразглашении',
-      desc: 'Обязательство соблюдать централизованную власть Лидера (Sai) и не выносить внутренние дела за пределы ствола.',
-      required: true
+      desc: 'Обязательство соблюдать централизованную власть Лидера (Sai) и не выносить внутренние дела за пределы ствола.'
     },
     {
       id: 'neutrality_pact',
+      target: 'all',
       title: 'Декларация о нейтралитете ветвей',
-      desc: 'Согласие не втягивать Древо Sai в сторонние конфликты без прямого приказа из единого центра.',
-      required: true
-    },
-    {
-      id: 'resource_accord',
-      title: 'Соглашение об общем фонде ресурсов',
-      desc: 'Добровольный договор о взаимной поддержке ветвей при строительстве и защите владений.',
-      required: false
+      desc: 'Согласие не втягивать Древо Sai в сторонние конфликты без прямого приказа из единого центра.'
     }
   ];
 
-  // 2. ДОГОВОРЫ ДРЕВА С ОРГАНИЗАЦИЯМИ И КЛАНАМИ (редактируйте под ваш сервер)
-  const CLAN_TREATIES = [
+  // Внешние договоры Древа с организациями и кланами
+  const DEFAULT_TREATIES = [
     {
       partner: 'Совет Вольных Городов',
       type: 'Пакт о ненападении и торговле',
@@ -505,18 +544,12 @@
       statusText: 'Нейтралитет',
       date: '20.12.2026',
       terms: 'Древо Sai сохраняет нейтралитет в конфликтах Ордена при условии неприкосновенности границ Древа.'
-    },
-    {
-      partner: 'Торговая Гильдия «Вольтрон»',
-      type: 'Контракт на поставку провизии',
-      status: 'pending',
-      statusText: 'На ратификации',
-      date: '26.12.2026',
-      terms: 'Регулярные поставки элитных бургеров в закрома Древа в обмен на дипломатическую защиту.'
     }
   ];
 
   let currentTab = 'profile';
+  let activeChatChannel = 'public'; // public | members
+  let cmdHistory = ['Система управления Древа Sai готова. Введите /help для списка команд.'];
 
   function showToast(icon, sub, title) {
     const toast = document.getElementById('toast-ach');
@@ -527,13 +560,40 @@
     setTimeout(() => toast.classList.remove('show'), 4000);
   }
 
+  // Проверка прав Создателя
+  function isCreator() {
+    const user = JSON.parse(localStorage.getItem('sai_discord_user'));
+    if (!user) return false;
+    if (CREATOR_DISCORD_ID && user.id === CREATOR_DISCORD_ID) return true;
+    if (user.email && user.email.toLowerCase() === CREATOR_EMAIL.toLowerCase()) return true;
+    if (localStorage.getItem('sai_creator_verified_' + user.id) === 'true') return true;
+    return false;
+  }
+
+  // Получение звания пользователя
+  function getUserRank(user) {
+    if (!user) return 'Гость';
+    if (isCreator()) return '👑 Создатель';
+    const ranks = JSON.parse(localStorage.getItem('sai_user_ranks') || '{}');
+    return ranks[user.tag.toLowerCase()] || ranks[user.username.toLowerCase()] || ranks[user.id] || 'Наблюдатель';
+  }
+
+  // Проверка доступа в закрытый чат (принятые заявки)
+  function isMember(user) {
+    if (!user) return false;
+    if (isCreator()) return true;
+    const rank = getUserRank(user);
+    return rank !== 'Наблюдатель' && rank !== 'Гость';
+  }
+
+  // Авторизация Discord (запрашиваем identify + email для проверки почты Создателя)
   function loginWithDiscord() {
     const baseAuth = 'https://' + 'discord.com' + '/oauth2/authorize';
     const authUrl = baseAuth
       + '?client_id=' + DISCORD_CLIENT_ID
       + '&redirect_uri=' + REDIRECT_URI
       + '&response_type=token'
-      + '&scope=identify';
+      + '&scope=identify%20email';
     window.location.href = authUrl;
   }
 
@@ -563,10 +623,16 @@
             id: user.id,
             username: user.global_name || user.username,
             tag: user.username,
+            email: user.email || '',
             avatar: avatarUrl
           };
           localStorage.setItem('sai_discord_user', JSON.stringify(userData));
-          showToast('✅', 'Авторизация', 'Аккаунт ' + userData.username + ' привязан!');
+          if (userData.email.toLowerCase() === CREATOR_EMAIL.toLowerCase()) {
+            localStorage.setItem('sai_creator_verified_' + user.id, 'true');
+            showToast('👑', 'Доступ Создателя', 'Права управления Древом подтверждены!');
+          } else {
+            showToast('✅', 'Авторизация', 'Аккаунт ' + userData.username + ' привязан!');
+          }
         }
       } catch (e) {
         console.error('Ошибка получения профиля Discord:', e);
@@ -578,12 +644,14 @@
   function renderAuth() {
     const user = JSON.parse(localStorage.getItem('sai_discord_user'));
     const authContainer = document.getElementById('auth-container');
+    const consoleBtn = document.getElementById('nav-console-btn');
 
     if (user) {
+      consoleBtn.style.display = isCreator() ? 'flex' : 'none';
       authContainer.innerHTML = `
         <div class="user-pill" onclick="openTab('profile')">
           <img src="${user.avatar}" alt="Avatar">
-          <span style="font-size:14px; font-weight:600;">${user.username}</span>
+          <span style="font-size:13px; font-weight:600;">${user.username}</span>
         </div>
       `;
 
@@ -597,6 +665,7 @@
         }
       });
     } else {
+      consoleBtn.style.display = 'none';
       authContainer.innerHTML = `
         <button class="discord-login-btn" onclick="loginWithDiscord()">
           <span>Привязать Discord</span>
@@ -605,13 +674,31 @@
     }
   }
 
+  // Ручное подтверждение почты Создателя (если Discord не передал email)
+  function verifyCreatorEmail() {
+    const user = JSON.parse(localStorage.getItem('sai_discord_user'));
+    if (!user) return;
+    const inputVal = document.getElementById('creator-email-input').value.trim().toLowerCase();
+    if (inputVal === CREATOR_EMAIL.toLowerCase()) {
+      localStorage.setItem('sai_creator_verified_' + user.id, 'true');
+      showToast('👑', 'Доступ открыт', 'Вы авторизованы как Создатель!');
+      renderAuth();
+      renderDrawerContent();
+    } else {
+      showToast('❌', 'Ошибка', 'Неверная почта Создателя');
+    }
+  }
+
+  // Получение всех личных договоров (общих + персональных)
+  function getAllPlayerContracts() {
+    const custom = JSON.parse(localStorage.getItem('sai_custom_contracts') || '[]');
+    return [...DEFAULT_CONTRACTS, ...custom];
+  }
+
+  // Подписание договора игроком
   function signContract(contractId) {
     const user = JSON.parse(localStorage.getItem('sai_discord_user'));
-    if (!user) {
-      showToast('⚠️', 'Ошибка доступа', 'Сначала привяжите аккаунт Discord!');
-      return;
-    }
-
+    if (!user) return;
     const storageKey = 'sai_contracts_' + user.id;
     const signed = JSON.parse(localStorage.getItem(storageKey) || '{}');
     const now = new Date().toLocaleDateString('ru-RU');
@@ -619,9 +706,159 @@
 
     signed[contractId] = { date: now, sig: sigHash, signer: user.username };
     localStorage.setItem(storageKey, JSON.stringify(signed));
+    showToast('✍️', 'Документ заверен', 'Договор успешно подписан');
+    renderDrawerContent();
+  }
 
-    const contract = PLAYER_CONTRACTS.find(c => c.id === contractId);
-    showToast('✍️', 'Договор подписан', contract ? contract.title : 'Документ заверен');
+  // Предложение договора от игрока
+  function submitProposal() {
+    const user = JSON.parse(localStorage.getItem('sai_discord_user'));
+    if (!user) {
+      showToast('⚠️', 'Требуется вход', 'Привяжите Discord, чтобы предложить договор');
+      return;
+    }
+    const title = document.getElementById('prop-title').value.trim();
+    const terms = document.getElementById('prop-terms').value.trim();
+    if (!title || !terms) {
+      showToast('⚠️', 'Пустые поля', 'Заполните название и условия договора');
+      return;
+    }
+    const proposals = JSON.parse(localStorage.getItem('sai_proposals') || '[]');
+    proposals.unshift({
+      id: 'prop_' + Date.now(),
+      author: user.username + ' (@' + user.tag + ')',
+      title: title,
+      terms: terms,
+      date: new Date().toLocaleDateString('ru-RU'),
+      status: 'На рассмотрении'
+    });
+    localStorage.setItem('sai_proposals', JSON.stringify(proposals));
+    showToast('📨', 'Отправлено', 'Предложение передано руководству Древа');
+    renderDrawerContent();
+  }
+
+  // Выполнение команд в строке Создателя
+  function runCreatorCommand() {
+    if (!isCreator()) return;
+    const input = document.getElementById('cmd-input');
+    const raw = input.value.trim();
+    if (!raw) return;
+    input.value = '';
+
+    cmdHistory.push('> ' + raw);
+    const parts = raw.split(' ');
+    const cmd = parts[0].toLowerCase();
+
+    if (cmd === '/help') {
+      cmdHistory.push(
+        'Доступные команды:
+' +
+        '• /rank <ник_или_id> <Звание> — выдать звание и открыть доступ в чат принятых (например: /rank Player1 Ветвь Древа)
+' +
+        '• /unrank <ник_или_id> — вернуть статус Наблюдателя
+' +
+        '• /contract <ник_или_id> | <Название> | <Условия> — составить личный договор для игрока
+' +
+        '• /treaty <Клан> | <Тип> | <Условия> — добавить договор с кланом
+' +
+        '• /clear — очистить экран консоли'
+      );
+    } else if (cmd === '/clear') {
+      cmdHistory = ['Консоль очищена.'];
+    } else if (cmd === '/rank') {
+      if (parts.length < 3) {
+        cmdHistory.push('Ошибка: укажите ник и звание. Пример: /rank Ivan Ветвь Древа');
+      } else {
+        const target = parts[1].replace('@', '').toLowerCase();
+        const rankName = parts.slice(2).join(' ');
+        const ranks = JSON.parse(localStorage.getItem('sai_user_ranks') || '{}');
+        ranks[target] = rankName;
+        localStorage.setItem('sai_user_ranks', JSON.stringify(ranks));
+        cmdHistory.push('✅ Игроку [' + parts[1] + '] присвоено звание: «' + rankName + '». Доступ в закрытый чат открыт.');
+        showToast('🎖️', 'Звание выдано', parts[1] + ' → ' + rankName);
+      }
+    } else if (cmd === '/unrank') {
+      if (parts.length < 2) {
+        cmdHistory.push('Ошибка: укажите ник. Пример: /unrank Ivan');
+      } else {
+        const target = parts[1].replace('@', '').toLowerCase();
+        const ranks = JSON.parse(localStorage.getItem('sai_user_ranks') || '{}');
+        delete ranks[target];
+        localStorage.setItem('sai_user_ranks', JSON.stringify(ranks));
+        cmdHistory.push('✅ Статус игрока [' + parts[1] + '] сброшен до Наблюдателя.');
+      }
+    } else if (cmd === '/contract') {
+      const payload = raw.slice(10).split('|').map(s => s.trim());
+      if (payload.length < 3) {
+        cmdHistory.push('Ошибка формата. Используйте: /contract Ник | Название договора | Текст условий');
+      } else {
+        const custom = JSON.parse(localStorage.getItem('sai_custom_contracts') || '[]');
+        custom.push({
+          id: 'custom_' + Date.now(),
+          target: payload[0].replace('@', '').toLowerCase(),
+          targetDisplay: payload[0],
+          title: payload[1],
+          desc: payload[2]
+        });
+        localStorage.setItem('sai_custom_contracts', JSON.stringify(custom));
+        cmdHistory.push('✅ Персональный договор «' + payload[1] + '» составлен для игрока ' + payload[0] + '.');
+        showToast('📜', 'Договор создан', 'Для игрока: ' + payload[0]);
+      }
+    } else if (cmd === '/treaty') {
+      const payload = raw.slice(8).split('|').map(s => s.trim());
+      if (payload.length < 3) {
+        cmdHistory.push('Ошибка формата. Используйте: /treaty Название клана | Тип пакта | Условия');
+      } else {
+        const treaties = JSON.parse(localStorage.getItem('sai_custom_treaties') || '[]');
+        treaties.unshift({
+          partner: payload[0],
+          type: payload[1],
+          status: 'active',
+          statusText: 'Активен',
+          date: new Date().toLocaleDateString('ru-RU'),
+          terms: payload[2]
+        });
+        localStorage.setItem('sai_custom_treaties', JSON.stringify(treaties));
+        cmdHistory.push('✅ Договор с организацией «' + payload[0] + '» добавлен в реестр дипломатии.');
+      }
+    } else {
+      cmdHistory.push('Неизвестная команда. Введите /help');
+    }
+
+    renderDrawerContent();
+  }
+
+  // Отправка сообщения в мини-чат
+  function sendChatMessage() {
+    const user = JSON.parse(localStorage.getItem('sai_discord_user'));
+    if (!user) {
+      showToast('⚠️', 'Чат', 'Привяжите Discord, чтобы писать в чат');
+      return;
+    }
+    if (activeChatChannel === 'members' && !isMember(user)) {
+      showToast('🔒', 'Доступ закрыт', 'Этот канал только для принятых участников со званием');
+      return;
+    }
+    const input = document.getElementById('chat-msg-input');
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+
+    const key = 'sai_chat_' + activeChatChannel;
+    const msgs = JSON.parse(localStorage.getItem(key) || '[]');
+    msgs.push({
+      author: user.username,
+      rank: getUserRank(user),
+      text: text,
+      time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+    });
+    if (msgs.length > 50) msgs.shift();
+    localStorage.setItem(key, JSON.stringify(msgs));
+    renderDrawerContent();
+  }
+
+  function switchChatChannel(channel) {
+    activeChatChannel = channel;
     renderDrawerContent();
   }
 
@@ -645,28 +882,33 @@
       if (!user) {
         contentEl.innerHTML = `
           <div class="sai-card">
-            <p style="color:#aaa; font-size:14px; margin-top:0;">Аккаунт не привязан. Войдите через Discord, чтобы подписывать договоры и закрепить свой ник.</p>
+            <p style="color:#aaa; font-size:14px; margin-top:0;">Привяжите Discord, чтобы получить статус, общаться в чатах и подписывать договоры.</p>
             <button class="discord-login-btn" style="width:100%; justify-content:center;" onclick="loginWithDiscord()">Привязать Discord</button>
           </div>
         `;
       } else {
-        const signed = JSON.parse(localStorage.getItem('sai_contracts_' + user.id) || '{}');
-        const signedCount = Object.keys(signed).length;
+        const rank = getUserRank(user);
         contentEl.innerHTML = `
           <div class="sai-card">
-            <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+            <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
               <img src="${user.avatar}" style="width:54px; height:54px; border-radius:50%; border:2px solid #5865F2;">
               <div>
                 <div style="font-weight:700; font-size:16px;">${user.username}</div>
                 <div style="font-size:12px; color:#888;">@${user.tag}</div>
-                <div style="font-size:11px; color:#10b981; margin-top:2px;">ID: ${user.id}</div>
+                <div style="margin-top:4px;"><span class="sai-badge ${isCreator() ? 'badge-creator' : 'badge-neutral'}">${rank}</span></div>
               </div>
             </div>
-            <div style="font-size:13px; color:#ccc; margin-bottom:14px;">
-              Подписано договоров: <strong>${signedCount} из ${PLAYER_CONTRACTS.length}</strong>
-            </div>
-            <button onclick="openTab('my-contracts')" style="width:100%; padding:9px; background:rgba(255,255,255,0.08); color:#fff; border:1px solid rgba(255,255,255,0.15); border-radius:6px; cursor:pointer; font-weight:600; margin-bottom:8px;">📜 Перейти к моим договорам</button>
-            <button onclick="logoutDiscord()" style="width:100%; padding:8px; background:rgba(239,68,68,0.15); color:#ef4444; border:1px solid rgba(239,68,68,0.3); border-radius:6px; cursor:pointer; font-weight:600;">Отвязать аккаунт</button>
+            ${isCreator()
+              ? `<button onclick="openTab('console')" style="width:100%; padding:9px; background:rgba(245,158,11,0.15); color:#fbbf24; border:1px solid rgba(245,158,11,0.4); border-radius:6px; cursor:pointer; font-weight:600; margin-bottom:8px;">⚡ Открыть строку Создателя</button>`
+              : `<div style="margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.08);">
+                   <div style="font-size:11px; color:#888; margin-bottom:6px;">Вход для Создателя (почта):</div>
+                   <div style="display:flex; gap:6px;">
+                     <input id="creator-email-input" class="sai-input" style="margin:0;" placeholder="Введите почту Создателя...">
+                     <button onclick="verifyCreatorEmail()" style="padding:0 12px; background:#5865F2; color:#fff; border:none; border-radius:6px; cursor:pointer; font-weight:600;">ОК</button>
+                   </div>
+                 </div>`
+            }
+            <button onclick="logoutDiscord()" style="width:100%; margin-top:10px; padding:8px; background:rgba(239,68,68,0.15); color:#ef4444; border:1px solid rgba(239,68,68,0.3); border-radius:6px; cursor:pointer; font-weight:600;">Отвязать аккаунт</button>
           </div>
         `;
       }
@@ -675,36 +917,48 @@
     if (currentTab === 'my-contracts') {
       titleEl.textContent = '📜 Договоры игрока';
       const signed = user ? JSON.parse(localStorage.getItem('sai_contracts_' + user.id) || '{}') : {};
+      const allContracts = getAllPlayerContracts().filter(c => {
+        if (c.target === 'all') return true;
+        if (!user) return false;
+        return c.target === user.tag.toLowerCase() || c.target === user.username.toLowerCase() || c.target === user.id || isCreator();
+      });
 
-      let headerNotice = !user
-        ? `<div style="background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.3); padding:10px; border-radius:8px; font-size:12px; color:#fbbf24; margin-bottom:14px;">⚠️ Привяжите Discord, чтобы ставить цифровую подпись на документах.</div>`
-        : `<div style="font-size:12px; color:#aaa; margin-bottom:14px;">Подписант: <strong style="color:#fff;">${user.username}</strong></div>`;
-
-      contentEl.innerHTML = headerNotice + PLAYER_CONTRACTS.map(c => {
+      const listHtml = allContracts.map(c => {
         const record = signed[c.id];
+        const personalTag = c.target !== 'all' ? `<span style="font-size:11px; color:#fbbf24; display:block; margin-bottom:4px;">🎯 Персональный договор (${c.targetDisplay || c.target})</span>` : '';
         return `
           <div class="sai-card">
+            ${personalTag}
             <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px;">
-              <strong style="font-size:14px; line-height:1.3;">${c.title}</strong>
-              <span class="sai-badge ${record ? 'badge-signed' : 'badge-pending'}">${record ? 'Подписан' : 'Не подписан'}</span>
+              <strong style="font-size:14px;">${c.title}</strong>
+              <span class="sai-badge ${record ? 'badge-signed' : 'badge-pending'}">${record ? 'Подписан' : 'Ожидает'}</span>
             </div>
             <p style="font-size:12px; color:#aaa; margin:6px 0; line-height:1.4;">${c.desc}</p>
             ${record
-              ? `<div style="margin-top:8px; padding-top:8px; border-top:1px dashed rgba(255,255,255,0.1); font-size:11px; color:#10b981;">
-                   ✍️ Заверено: ${record.date} • Код: <code>${record.sig}</code>
-                 </div>`
-              : `<button class="sign-btn" ${!user ? 'disabled' : ''} onclick="signContract('${c.id}')">
-                   ${user ? '✍️ Подписать договор' : '🔒 Войдите для подписи'}
-                 </button>`
+              ? `<div style="margin-top:8px; padding-top:8px; border-top:1px dashed rgba(255,255,255,0.1); font-size:11px; color:#10b981;">✍️ Подписано: ${record.date} • Код: <code>${record.sig}</code></div>`
+              : `<button class="sign-btn" ${!user ? 'disabled' : ''} onclick="signContract('${c.id}')">${user ? '✍️ Подписать договор' : '🔒 Привяжите Discord'}</button>`
             }
           </div>
         `;
       }).join('');
+
+      contentEl.innerHTML = listHtml + `
+        <div class="sai-card" style="border-color: rgba(88, 101, 242, 0.35);">
+          <strong style="font-size:14px; display:block; margin-bottom:8px;">📨 Предложить свой договор для Древа</strong>
+          <input id="prop-title" class="sai-input" placeholder="Название договора или пакта...">
+          <textarea id="prop-terms" class="sai-textarea" rows="3" placeholder="Опишите ваши условия для Древа Sai..."></textarea>
+          <button class="sign-btn" style="background:#5865F2;" onclick="submitProposal()">Отправить на рассмотрение</button>
+        </div>
+      `;
     }
 
     if (currentTab === 'clan-treaties') {
-      titleEl.textContent = '🤝 Дипломатия Древа';
-      contentEl.innerHTML = `<p style="font-size:12px; color:#aaa; margin-top:0; margin-bottom:14px;">Официальный реестр внешних соглашений Древа Sai с кланами и организациями.</p>` + CLAN_TREATIES.map(t => {
+      titleEl.textContent = '🤝 Договоры с кланами';
+      const customTreaties = JSON.parse(localStorage.getItem('sai_custom_treaties') || '[]');
+      const proposals = JSON.parse(localStorage.getItem('sai_proposals') || '[]');
+      const allTreaties = [...customTreaties, ...DEFAULT_TREATIES];
+
+      let html = allTreaties.map(t => {
         const badgeClass = t.status === 'active' ? 'badge-signed' : (t.status === 'neutral' ? 'badge-neutral' : 'badge-pending');
         return `
           <div class="sai-card">
@@ -714,15 +968,98 @@
             </div>
             <div style="font-size:12px; color:#818cf8; font-weight:600; margin-bottom:6px;">${t.type}</div>
             <p style="font-size:12px; color:#bbb; margin:0 0 8px 0; line-height:1.4;">${t.terms}</p>
-            <div style="font-size:11px; color:#777;">Дата заключения: ${t.date}</div>
+            <div style="font-size:11px; color:#777;">Дата: ${t.date}</div>
           </div>
         `;
       }).join('');
+
+      if (proposals.length > 0) {
+        html += `<h4 style="margin:16px 0 8px 0; font-size:13px; color:#fbbf24;">📋 Предложенные договоры от игроков (${proposals.length})</h4>` +
+          proposals.map(p => `
+            <div class="sai-card" style="border-color: rgba(245, 158, 11, 0.25);">
+              <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                <strong style="font-size:13px;">${p.title}</strong>
+                <span class="sai-badge badge-pending">${p.status}</span>
+              </div>
+              <div style="font-size:11px; color:#888; margin-bottom:6px;">От: ${p.author} (${p.date})</div>
+              <p style="font-size:12px; color:#ccc; margin:0;">${p.terms}</p>
+            </div>
+          `).join('');
+      }
+
+      contentEl.innerHTML = html;
+    }
+
+    if (currentTab === 'chats') {
+      titleEl.textContent = '💬 Мини-чаты Древа';
+      const canAccessMembers = isMember(user);
+      const msgs = JSON.parse(localStorage.getItem('sai_chat_' + activeChatChannel) || '[]');
+
+      const messagesHtml = (activeChatChannel === 'members' && !canAccessMembers)
+        ? `<div style="margin:auto; text-align:center; color:#aaa; padding:20px;">
+             <div style="font-size:28px; margin-bottom:8px;">🔒</div>
+             <strong style="color:#fff; display:block; margin-bottom:6px;">Закрытый канал участников</strong>
+             <span style="font-size:12px;">Доступ открывается после принятия заявки и выдачи звания Создателем (Sai).</span>
+           </div>`
+        : (msgs.length === 0
+            ? `<div style="margin:auto; color:#666; font-size:12px;">Сообщений пока нет. Напишите первым!</div>`
+            : msgs.map(m => `
+                <div class="chat-msg">
+                  <div class="chat-msg-header">
+                    <span><strong style="color:#fff;">${m.author}</strong> <span style="color:#818cf8;">[${m.rank}]</span></span>
+                    <span style="color:#666;">${m.time}</span>
+                  </div>
+                  <div style="color:#ddd; word-break:break-word;">${m.text}</div>
+                </div>
+              `).join(''));
+
+      contentEl.innerHTML = `
+        <div class="chat-tabs">
+          <div class="chat-tab ${activeChatChannel === 'public' ? 'active' : ''}" onclick="switchChatChannel('public')">👁️ Наблюдатели (Общий)</div>
+          <div class="chat-tab ${activeChatChannel === 'members' ? 'active' : ''}" onclick="switchChatChannel('members')">🌳 Ветви Древа (Принятые)</div>
+        </div>
+        <div class="chat-box" id="chat-box-scroll">${messagesHtml}</div>
+        <div style="display:flex; gap:6px;">
+          <input id="chat-msg-input" class="sai-input" style="margin:0;" placeholder="${!user ? 'Привяжите Discord для чата...' : 'Написать сообщение...'}" ${(!user || (activeChatChannel === 'members' && !canAccessMembers)) ? 'disabled' : ''} onkeydown="if(event.key==='Enter') sendChatMessage()">
+          <button onclick="sendChatMessage()" style="padding:0 14px; background:#5865F2; color:#fff; border:none; border-radius:7px; cursor:pointer; font-weight:600;" ${(!user || (activeChatChannel === 'members' && !canAccessMembers)) ? 'disabled' : ''}>➤</button>
+        </div>
+      `;
+      const box = document.getElementById('chat-box-scroll');
+      if (box) box.scrollTop = box.scrollHeight;
+    }
+
+    if (currentTab === 'console') {
+      titleEl.textContent = '⚡ Консоль Создателя';
+      if (!isCreator()) {
+        contentEl.innerHTML = `<div class="sai-card">Доступ запрещён.</div>`;
+        return;
+      }
+      contentEl.innerHTML = `
+        <div class="sai-card">
+          <div style="font-size:12px; color:#fbbf24; margin-bottom:8px;">Управление званиями, договорами и дипломатией:</div>
+          <div class="cmd-log" id="cmd-log-box">${cmdHistory.join('
+
+')}</div>
+          <div style="display:flex; gap:6px;">
+            <input id="cmd-input" class="sai-input" style="margin:0; font-family:monospace;" placeholder="/help или /rank Ник Звание..." onkeydown="if(event.key==='Enter') runCreatorCommand()">
+            <button onclick="runCreatorCommand()" style="padding:0 14px; background:#f59e0b; color:#000; border:none; border-radius:7px; cursor:pointer; font-weight:700;">Run</button>
+          </div>
+          <div style="font-size:11px; color:#888; margin-top:8px; line-height:1.4;">
+            Примеры:<br>
+            <code>/rank Player1 Ветвь Древа</code><br>
+            <code>/contract Player1 | Особый пакт | Охрана северных границ</code><br>
+            <code>/treaty Клан Огня | Союз | Взаимная помощь</code>
+          </div>
+        </div>
+      `;
+      const logBox = document.getElementById('cmd-log-box');
+      if (logBox) logBox.scrollTop = logBox.scrollHeight;
     }
   }
 
   renderAuth();
   handleOAuthCallback();
 </script>
+
 </body>
 </html>
