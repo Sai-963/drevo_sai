@@ -2157,7 +2157,7 @@
   }
 })();
 </script>
-<!-- === МОДУЛЬ ПОЛНОЙ СТАТИСТИКИ ПО ПОЛЬЗОВАТЕЛЯМ И САЙТУ (ДОБАВИТЬ ПОСЛЕ ОСНОВНОГО СКРИПТА) === -->
+<!-- === МОДУЛЬ РАСШИРЕННОЙ СТАТИСТИКИ V2 (В ОНЛАЙНЕ, ТОПЫ, РЕЙТИНГИ И ПОЛНАЯ АНАЛИТИКА) === -->
 <style>
   .sai-nav-btn.stats-btn {
     border-color: #10b981 !important;
@@ -2181,7 +2181,7 @@
     flex-direction: column !important;
     align-items: center !important;
     overflow-y: auto !important;
-    padding: 20px 16px 60px 16px !important;
+    padding: 20px 16px 70px 16px !important;
     font-family: system-ui, -apple-system, sans-serif !important;
     color: #e5e7eb !important;
     box-sizing: border-box !important;
@@ -2192,7 +2192,7 @@
 
   .sai-stats-wrap {
     width: 100% !important;
-    max-width: 1080px !important;
+    max-width: 1120px !important;
     display: flex !important;
     flex-direction: column !important;
     gap: 16px !important;
@@ -2210,7 +2210,7 @@
 
   .sai-kpi-grid {
     display: grid !important;
-    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)) !important;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)) !important;
     gap: 12px !important;
   }
 
@@ -2239,6 +2239,12 @@
     color: #6b7280 !important;
   }
 
+  .sai-stats-grid-2 {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)) !important;
+    gap: 14px !important;
+  }
+
   .sai-stats-section {
     background: #0e1015 !important;
     border: 1px solid #222630 !important;
@@ -2253,7 +2259,37 @@
     display: flex !important;
     justify-content: space-between !important;
     align-items: center !important;
+    gap: 8px !important;
+    flex-wrap: wrap !important;
   }
+
+  .sai-top-item {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+    padding: 8px 10px !important;
+    background: #14171f !important;
+    border: 1px solid #1f2430 !important;
+    border-radius: 9px !important;
+    margin-bottom: 8px !important;
+    font-size: 12.5px !important;
+  }
+  .sai-medal {
+    width: 24px !important;
+    height: 24px !important;
+    border-radius: 50% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-weight: 800 !important;
+    font-size: 11px !important;
+    flex-shrink: 0 !important;
+  }
+  .medal-1 { background: rgba(245, 158, 11, 0.22) !important; color: #fbbf24 !important; border: 1px solid #f59e0b !important; }
+  .medal-2 { background: rgba(156, 163, 175, 0.22) !important; color: #e5e7eb !important; border: 1px solid #9ca3af !important; }
+  .medal-3 { background: rgba(180, 83, 9, 0.22) !important; color: #f59e0b !important; border: 1px solid #b45309 !important; }
+  .medal-other { background: #1c202b !important; color: #9ca3af !important; }
 
   .sai-stats-table-wrap {
     width: 100% !important;
@@ -2313,6 +2349,24 @@
     cursor: pointer !important;
   }
   .sai-st-btn:hover { background: #222734 !important; }
+
+  .online-dot {
+    display: inline-block !important;
+    width: 8px !important;
+    height: 8px !important;
+    border-radius: 50% !important;
+    background: #10b981 !important;
+    box-shadow: 0 0 8px #10b981 !important;
+    margin-right: 6px !important;
+  }
+  .offline-dot {
+    display: inline-block !important;
+    width: 8px !important;
+    height: 8px !important;
+    border-radius: 50% !important;
+    background: #6b7280 !important;
+    margin-right: 6px !important;
+  }
 </style>
 
 <div class="sai-stats-overlay" id="sai-stats-overlay">
@@ -2320,7 +2374,7 @@
     <div class="sai-stats-top">
       <div>
         <h2 style="margin:0; font-size:19px; color:#fff;">📊 Аналитика и статистика Древа Sai</h2>
-        <div style="font-size:12px; color:#9ca3af;" id="st-updated-at">Сводка по пользователям, чатам, договорам и системе</div>
+        <div style="font-size:12px; color:#9ca3af;" id="st-updated-at">Полная сводка по пользователям, онлайну, чатам и иерархии</div>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button type="button" class="sai-st-btn" id="st-refresh-btn">🔄 Обновить</button>
@@ -2332,36 +2386,55 @@
     <!-- Главные карточки показателей -->
     <div class="sai-kpi-grid" id="st-kpi-grid"></div>
 
-    <!-- Две колонки: Активность чатов и Иерархия дерева -->
-    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:14px;">
+    <!-- ТОПы пользователей: по сообщениям и по договорам/ветвям -->
+    <div class="sai-stats-grid-2">
       <div class="sai-stats-section">
-        <h3 class="sai-stats-sec-title">💬 Статистика по чатам и каналам</h3>
+        <h3 class="sai-stats-sec-title">🏆 Топ пользователей по сообщениям</h3>
+        <div id="st-top-messengers"></div>
+      </div>
+      <div class="sai-stats-section">
+        <h3 class="sai-stats-sec-title">🎖️ Топ по договорам и влиянию в Древе</h3>
+        <div id="st-top-influencers"></div>
+      </div>
+    </div>
+
+    <!-- Активность чатов + Распределение званий + Метрики графа -->
+    <div class="sai-stats-grid-2">
+      <div class="sai-stats-section">
+        <h3 class="sai-stats-sec-title">💬 Активность по чатам и подразделениям</h3>
         <div id="st-chats-breakdown"></div>
       </div>
       <div class="sai-stats-section">
-        <h3 class="sai-stats-sec-title">🌳 Метрики графа «Древо Sai»</h3>
-        <div id="st-tree-breakdown"></div>
+        <h3 class="sai-stats-sec-title">🏷️ Распределение званий и метрики Древа</h3>
+        <div id="st-ranks-and-tree"></div>
       </div>
+    </div>
+
+    <!-- Последние действия на сайте -->
+    <div class="sai-stats-section">
+      <h3 class="sai-stats-sec-title">🕒 Последние сообщения и активность</h3>
+      <div id="st-recent-activity" style="display:flex; flex-direction:column; gap:6px; font-size:12.5px;"></div>
     </div>
 
     <!-- Полный реестр зарегистрированных пользователей -->
     <div class="sai-stats-section">
       <div class="sai-stats-sec-title">
-        <span>👥 Реестр пользователей и их активность</span>
-        <input id="st-user-search" placeholder="Поиск по нику, тегу, званию..." style="background:#060709; border:1px solid #2a2f3b; color:#fff; padding:6px 10px; border-radius:7px; font-size:12px; width:220px; max-width:100%;">
+        <span>👥 Реестр пользователей</span>
+        <input id="st-user-search" placeholder="Поиск по нику, тегу, званию..." style="background:#060709; border:1px solid #2a2f3b; color:#fff; padding:6px 10px; border-radius:7px; font-size:12px; width:230px; max-width:100%;">
       </div>
       <div class="sai-stats-table-wrap">
         <table class="sai-stats-table">
           <thead>
             <tr>
+              <th>Статус</th>
               <th>Игрок</th>
               <th>Discord ID / Почта</th>
               <th>Звание</th>
-              <th>Подразделения (чаты)</th>
+              <th>Чаты</th>
               <th>Сообщений</th>
+              <th>Символов</th>
               <th>Договоры</th>
               <th>В Древе</th>
-              <th>Регистрация</th>
             </tr>
           </thead>
           <tbody id="st-users-tbody"></tbody>
@@ -2369,9 +2442,9 @@
       </div>
     </div>
 
-    <!-- Техническая сводка по сайту и хранилищу -->
+    <!-- Техническая сводка -->
     <div class="sai-stats-section">
-      <h3 class="sai-stats-sec-title">⚙️ Техническая сводка по сайту и браузеру</h3>
+      <h3 class="sai-stats-sec-title">⚙️ Техническая сводка по сайту и системе</h3>
       <div id="st-tech-info" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:10px; font-size:12.5px; color:#d1d5db;"></div>
     </div>
   </div>
@@ -2381,6 +2454,7 @@
 (function() {
   var CREATOR_EMAIL = 'sai963369skorpun@gmail.com';
   var DEFAULT_AVA = 'https://sai-963.github.io/drevo_sai/base.jpg';
+  var TAB_ID = 'tab_' + Math.random().toString(36).slice(2, 10);
 
   function checkIsCreator() {
     try {
@@ -2394,19 +2468,54 @@
     }
   }
 
-  // Трекинг посещений сайта для статистики
-  function trackSiteVisit() {
+  // Пульс присутствия в онлайне (отслеживает активные вкладки и залогиненных игроков за последние 25 сек)
+  function sendOnlineHeartbeat() {
     try {
-      var stats = JSON.parse(localStorage.getItem('sai_site_telemetry') || '{"visits":0,"firstVisit":"","lastVisit":""}');
+      var now = Date.now();
+      var session = JSON.parse(localStorage.getItem('sai_active_session') || 'null');
+      var presence = JSON.parse(localStorage.getItem('sai_online_presence') || '{}');
+
+      // Удаляем устаревшие записи старше 25 секунд
+      Object.keys(presence).forEach(function(k) {
+        if (now - presence[k].ts > 25000) {
+          delete presence[k];
+        }
+      });
+
+      presence[TAB_ID] = {
+        ts: now,
+        userId: session ? session.id : null
+      };
+      localStorage.setItem('sai_online_presence', JSON.stringify(presence));
+
+      var telemetry = JSON.parse(localStorage.getItem('sai_site_telemetry') || '{"firstVisit":"","lastVisit":""}');
       var nowStr = new Date().toLocaleString('ru-RU');
-      if (!sessionStorage.getItem('sai_visit_counted')) {
-        stats.visits = (stats.visits || 0) + 1;
-        if (!stats.firstVisit) stats.firstVisit = nowStr;
-        stats.lastVisit = nowStr;
-        sessionStorage.setItem('sai_visit_counted', '1');
-        localStorage.setItem('sai_site_telemetry', JSON.stringify(stats));
-      }
+      if (!telemetry.firstVisit) telemetry.firstVisit = nowStr;
+      telemetry.lastVisit = nowStr;
+      localStorage.setItem('sai_site_telemetry', JSON.stringify(telemetry));
     } catch (e) {}
+  }
+
+  function getOnlineInfo() {
+    try {
+      var now = Date.now();
+      var presence = JSON.parse(localStorage.getItem('sai_online_presence') || '{}');
+      var activeTabs = 0;
+      var onlineUserIds = {};
+      Object.keys(presence).forEach(function(k) {
+        if (now - presence[k].ts <= 25000) {
+          activeTabs++;
+          if (presence[k].userId) onlineUserIds[presence[k].userId] = true;
+        }
+      });
+      return {
+        activeTabs: Math.max(1, activeTabs),
+        onlineUsersCount: Object.keys(onlineUserIds).length,
+        onlineUserIds: onlineUserIds
+      };
+    } catch (e) {
+      return { activeTabs: 1, onlineUsersCount: 0, onlineUserIds: {} };
+    }
   }
 
   function collectAllStats() {
@@ -2418,69 +2527,44 @@
     var customTreaties = JSON.parse(localStorage.getItem('sai_custom_treaties') || '[]');
     var proposals = JSON.parse(localStorage.getItem('sai_proposals') || '[]');
     var graph = JSON.parse(localStorage.getItem('sai_tree_graph_v1') || '{"nodes":[],"edges":[]}');
-    var telemetry = JSON.parse(localStorage.getItem('sai_site_telemetry') || '{"visits":1,"firstVisit":"—","lastVisit":"—"}');
+    var telemetry = JSON.parse(localStorage.getItem('sai_site_telemetry') || '{"firstVisit":"—","lastVisit":"—"}');
+    var online = getOnlineInfo();
 
-    // Собираем сообщения по всем каналам (Общий + закрытые)
+    // Собираем сообщения и длину текста по всем каналам
     var channelStats = [];
     var totalMessages = 0;
+    var totalChars = 0;
     var msgByAuthor = {};
+    var charsByAuthor = {};
+    var recentMsgs = [];
 
     var allChannelIds = ['general'].concat(Object.keys(channels));
     allChannelIds.forEach(function(chId) {
+      var chTitle = chId === 'general' ? '🌐 Общий чат' : ('🔒 ' + (channels[chId] ? channels[chId].name : chId));
       var msgs = JSON.parse(localStorage.getItem('sai_chat_' + chId) || '[]');
       totalMessages += msgs.length;
       msgs.forEach(function(m) {
         var key = (m.author || '').toLowerCase();
+        var len = (m.text || '').length;
+        totalChars += len;
         msgByAuthor[key] = (msgByAuthor[key] || 0) + 1;
+        charsByAuthor[key] = (charsByAuthor[key] || 0) + len;
+        recentMsgs.push({
+          channel: chTitle,
+          author: m.author || 'Неизвестный',
+          rank: m.rank || '',
+          text: m.text || '',
+          time: m.time || ''
+        });
       });
       channelStats.push({
         id: chId,
-        name: chId === 'general' ? '🌐 Общий чат' : ('🔒 ' + (channels[chId] ? channels[chId].name : chId)),
-        count: msgs.length,
-        membersCount: chId === 'general' ? 'Все без отдела' : ((channels[chId] && channels[chId].members) ? channels[chId].members.length : 0)
+        name: chTitle,
+        count: msgs.length
       });
     });
 
-    // Подсчёт подписанных договоров по всем игрокам
-    var totalSignedContracts = 0;
-    var userRows = accounts.map(function(acc) {
-      var isCr = acc.discordVerifiedEmail && acc.discordVerifiedEmail.toLowerCase() === CREATOR_EMAIL.toLowerCase();
-      var rank = isCr ? '👑 Создатель' : (ranks[acc.tag.toLowerCase()] || ranks[acc.username.toLowerCase()] || ranks[acc.id] || 'Наблюдатель');
-
-      var uTag = acc.tag.toLowerCase();
-      var uName = acc.username.toLowerCase();
-      var userChats = Object.keys(channels).filter(function(chId) {
-        var m = channels[chId].members || [];
-        return m.indexOf(uTag) !== -1 || m.indexOf(uName) !== -1 || m.indexOf(acc.id) !== -1;
-      }).map(function(chId) { return channels[chId].name; });
-
-      var signedObj = JSON.parse(localStorage.getItem('sai_contracts_' + acc.id) || '{}');
-      var signedCount = Object.keys(signedObj).length;
-      totalSignedContracts += signedCount;
-
-      var assignedToUser = customContracts.filter(function(c) {
-        return c.target === uTag || c.target === uName || c.target === acc.id;
-      }).length;
-
-      var inTree = (graph.nodes || []).some(function(n) {
-        return n.nick.toLowerCase() === uName || n.nick.toLowerCase() === uTag || (isCr && n.isRoot);
-      });
-
-      var msgsCount = (msgByAuthor[uName] || 0) + (msgByAuthor[uTag] || 0);
-
-      return {
-        acc: acc,
-        isCr: isCr,
-        rank: rank,
-        chats: userChats,
-        msgsCount: msgsCount,
-        signedCount: signedCount,
-        assignedCount: assignedToUser,
-        inTree: inTree
-      };
-    });
-
-    // Глубина ветвей в графе
+    // Глубина узлов в Древе от Sai
     var dist = { 'root_sai': 0 };
     var q = ['root_sai'];
     while (q.length > 0) {
@@ -2497,7 +2581,68 @@
     Object.values(dist).forEach(function(d) { if (d > maxDepth) maxDepth = d; });
     var disconnectedNodes = (graph.nodes || []).filter(function(n) { return dist[n.id] === undefined; }).length;
 
-    // Размер занятого localStorage в КБ
+    // Сводка по каждому пользователю
+    var totalSignedContracts = 0;
+    var rankDistribution = {};
+
+    var userRows = accounts.map(function(acc) {
+      var isCr = acc.discordVerifiedEmail && acc.discordVerifiedEmail.toLowerCase() === CREATOR_EMAIL.toLowerCase();
+      var rank = isCr ? '👑 Создатель' : (ranks[acc.tag.toLowerCase()] || ranks[acc.username.toLowerCase()] || ranks[acc.id] || 'Наблюдатель');
+      rankDistribution[rank] = (rankDistribution[rank] || 0) + 1;
+
+      var uTag = acc.tag.toLowerCase();
+      var uName = acc.username.toLowerCase();
+      var userChats = Object.keys(channels).filter(function(chId) {
+        var m = channels[chId].members || [];
+        return m.indexOf(uTag) !== -1 || m.indexOf(uName) !== -1 || m.indexOf(acc.id) !== -1;
+      }).map(function(chId) { return channels[chId].name; });
+
+      var signedObj = JSON.parse(localStorage.getItem('sai_contracts_' + acc.id) || '{}');
+      var signedCount = Object.keys(signedObj).length;
+      totalSignedContracts += signedCount;
+
+      var assignedToUser = customContracts.filter(function(c) {
+        return c.target === uTag || c.target === uName || c.target === acc.id;
+      }).length;
+
+      var treeNode = (graph.nodes || []).find(function(n) {
+        return n.nick.toLowerCase() === uName || n.nick.toLowerCase() === uTag || (isCr && n.isRoot);
+      });
+      var treeLevel = treeNode ? (dist[treeNode.id] !== undefined ? dist[treeNode.id] : null) : null;
+
+      var msgsCount = (msgByAuthor[uName] || 0) + (msgByAuthor[uTag] || 0);
+      var charsCount = (charsByAuthor[uName] || 0) + (charsByAuthor[uTag] || 0);
+      var isOnline = !!online.onlineUserIds[acc.id];
+
+      // Общий балл влияния (сообщения + подписанные договоры + место в дереве + подразделения)
+      var influenceScore = msgsCount * 2 + signedCount * 10 + (treeNode ? 15 : 0) + userChats.length * 5;
+
+      return {
+        acc: acc,
+        isCr: isCr,
+        isOnline: isOnline,
+        rank: rank,
+        chats: userChats,
+        msgsCount: msgsCount,
+        charsCount: charsCount,
+        signedCount: signedCount,
+        assignedCount: assignedToUser,
+        inTree: !!treeNode,
+        treeLevel: treeLevel,
+        influenceScore: influenceScore
+      };
+    });
+
+    // Топ-5 по сообщениям
+    var topMessengers = userRows.slice().sort(function(a, b) {
+      return b.msgsCount - a.msgsCount || b.charsCount - a.charsCount;
+    }).slice(0, 5);
+
+    // Топ-5 по договорам и влиянию
+    var topInfluencers = userRows.slice().sort(function(a, b) {
+      return b.signedCount - a.signedCount || b.influenceScore - a.influenceScore;
+    }).slice(0, 5);
+
     var storageBytes = 0;
     for (var i = 0; i < localStorage.length; i++) {
       var k = localStorage.key(i);
@@ -2509,8 +2654,14 @@
     return {
       accounts: accounts,
       userRows: userRows,
+      topMessengers: topMessengers,
+      topInfluencers: topInfluencers,
+      rankDistribution: rankDistribution,
       channelStats: channelStats,
       totalMessages: totalMessages,
+      totalChars: totalChars,
+      avgMsgLen: totalMessages > 0 ? Math.round(totalChars / totalMessages) : 0,
+      recentMsgs: recentMsgs.slice(-6).reverse(),
       customContractsCount: customContracts.length,
       totalSignedContracts: totalSignedContracts,
       customTreatiesCount: customTreaties.length,
@@ -2519,6 +2670,7 @@
       edgesCount: (graph.edges || []).length,
       maxDepth: maxDepth,
       disconnectedNodes: disconnectedNodes,
+      online: online,
       telemetry: telemetry,
       storageKB: (storageBytes / 1024).toFixed(2)
     };
@@ -2530,14 +2682,38 @@
 
     document.getElementById('st-updated-at').textContent = 'Обновлено: ' + new Date().toLocaleTimeString('ru-RU') + ' • Память данных: ' + st.storageKB + ' КБ';
 
-    // 1. KPI карточки
+    // 1. KPI карточки (заменено на «В онлайне»)
     var kpis = [
-      { label: 'Зарегистрировано игроков', val: st.accounts.length, sub: 'С привязкой Discord и паролем' },
-      { label: 'Всего сообщений', val: st.totalMessages, sub: 'Во всех ' + st.channelStats.length + ' каналах' },
-      { label: 'Участников в Древе', val: st.nodesCount, sub: 'Связей-ветвей: ' + st.edgesCount },
-      { label: 'Личных договоров', val: st.signedCount !== undefined ? st.signedCount : (st.totalSignedContracts + ' / ' + st.customContractsCount), sub: 'Подписано / назначено' },
-      { label: 'Дипломатия и заявки', val: st.customTreatiesCount + ' / ' + st.proposalsCount, sub: 'Пактов / входящих предложений' },
-      { label: 'Открытий сайта (браузер)', val: st.telemetry.visits, sub: 'С ' + (st.telemetry.firstVisit || 'сегодня') }
+      {
+        label: '🟢 В онлайне',
+        val: st.online.activeTabs,
+        sub: 'Авторизовано в сети: ' + st.online.onlineUsersCount
+      },
+      {
+        label: 'Зарегистрировано игроков',
+        val: st.accounts.length,
+        sub: 'С привязкой Discord и паролем'
+      },
+      {
+        label: 'Всего сообщений',
+        val: st.totalMessages,
+        sub: 'Символов: ' + st.totalChars + ' (ср. ' + st.avgMsgLen + ')'
+      },
+      {
+        label: 'Участников в Древе',
+        val: st.nodesCount,
+        sub: 'Ветвей: ' + st.edgesCount + ' • Глубина: ' + st.maxDepth + ' ур.'
+      },
+      {
+        label: 'Личных договоров',
+        val: st.totalSignedContracts + ' / ' + st.customContractsCount,
+        sub: 'Подписано / составлено вами'
+      },
+      {
+        label: 'Дипломатия и заявки',
+        val: st.customTreatiesCount + ' / ' + st.proposalsCount,
+        sub: 'Пактов / предложений игроков'
+      }
     ];
 
     document.getElementById('st-kpi-grid').innerHTML = kpis.map(function(k) {
@@ -2548,27 +2724,88 @@
       '</div>';
     }).join('');
 
-    // 2. Разбивка по чатам
+    // 2. Топ пользователей по сообщениям
+    var topMsgEl = document.getElementById('st-top-messengers');
+    if (st.topMessengers.length === 0) {
+      topMsgEl.innerHTML = '<div style="color:#6b7280; font-size:12.5px;">Пока нет зарегистрированных участников.</div>';
+    } else {
+      topMsgEl.innerHTML = st.topMessengers.map(function(r, idx) {
+        var medalClass = idx === 0 ? 'medal-1' : (idx === 1 ? 'medal-2' : (idx === 2 ? 'medal-3' : 'medal-other'));
+        var share = st.totalMessages > 0 ? Math.round((r.msgsCount / st.totalMessages) * 100) : 0;
+        return '<div class="sai-top-item">' +
+          '<div style="display:flex; align-items:center; gap:9px;">' +
+            '<span class="sai-medal ' + medalClass + '">' + (idx + 1) + '</span>' +
+            '<img src="' + (r.acc.avatar || DEFAULT_AVA) + '" style="width:28px; height:28px; border-radius:50%;">' +
+            '<div><strong style="color:#fff;">' + r.acc.username + '</strong><div style="font-size:11px; color:#9ca3af;">' + r.rank + '</div></div>' +
+          '</div>' +
+          '<div style="text-align:right;">' +
+            '<strong style="color:#10b981;">' + r.msgsCount + ' сообщ.</strong>' +
+            '<div style="font-size:10.5px; color:#6b7280;">' + share + '% от всех • ' + r.charsCount + ' симв.</div>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    // 3. Топ по договорам и влиянию в Древе
+    var topInfEl = document.getElementById('st-top-influencers');
+    if (st.topInfluencers.length === 0) {
+      topInfEl.innerHTML = '<div style="color:#6b7280; font-size:12.5px;">Пока нет данных об участниках.</div>';
+    } else {
+      topInfEl.innerHTML = st.topInfluencers.map(function(r, idx) {
+        var medalClass = idx === 0 ? 'medal-1' : (idx === 1 ? 'medal-2' : (idx === 2 ? 'medal-3' : 'medal-other'));
+        return '<div class="sai-top-item">' +
+          '<div style="display:flex; align-items:center; gap:9px;">' +
+            '<span class="sai-medal ' + medalClass + '">' + (idx + 1) + '</span>' +
+            '<img src="' + (r.acc.avatar || DEFAULT_AVA) + '" style="width:28px; height:28px; border-radius:50%;">' +
+            '<div><strong style="color:#fff;">' + r.acc.username + '</strong><div style="font-size:11px; color:#9ca3af;">' + (r.inTree ? 'В Древе (ур. ' + (r.treeLevel !== null ? r.treeLevel : '?') + ')' : 'Вне графа') + '</div></div>' +
+          '</div>' +
+          '<div style="text-align:right;">' +
+            '<strong style="color:#fbbf24;">' + r.signedCount + ' догов.</strong>' +
+            '<div style="font-size:10.5px; color:#6b7280;">Рейтинг: ' + r.influenceScore + ' очк.</div>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    // 4. Разбивка по чатам
     var maxMsg = Math.max(1, Math.max.apply(null, st.channelStats.map(function(c) { return c.count; })));
     document.getElementById('st-chats-breakdown').innerHTML = st.channelStats.map(function(c) {
       var pct = Math.round((c.count / maxMsg) * 100);
       return '<div class="sai-bar-row">' +
-        '<div style="width:145px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="' + c.name + '">' + c.name + '</div>' +
+        '<div style="width:155px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="' + c.name + '">' + c.name + '</div>' +
         '<div class="sai-bar-track"><div class="sai-bar-fill" style="width:' + pct + '%;"></div></div>' +
         '<div style="min-width:65px; text-align:right; color:#9ca3af;">' + c.count + ' сообщ.</div>' +
       '</div>';
     }).join('');
 
-    // 3. Метрики графа Древа
-    document.getElementById('st-tree-breakdown').innerHTML =
-      '<div style="display:flex; flex-direction:column; gap:8px; font-size:13px;">' +
-        '<div style="display:flex; justify-content:space-between;"><span>Всего ячеек (узлов) на холсте:</span><strong>' + st.nodesCount + '</strong></div>' +
-        '<div style="display:flex; justify-content:space-between;"><span>Соединительных ветвей:</span><strong>' + st.edgesCount + '</strong></div>' +
+    // 5. Распределение званий и метрики Древа
+    var ranksHtml = Object.keys(st.rankDistribution).map(function(rk) {
+      return '<span style="display:inline-block; background:#161922; border:1px solid #2a2f3d; padding:3px 9px; border-radius:6px; font-size:11.5px; margin:0 6px 6px 0;">' + rk + ': <strong>' + st.rankDistribution[rk] + '</strong></span>';
+    }).join('') || '<span style="color:#6b7280; font-size:12px;">Звания ещё не распределены</span>';
+
+    document.getElementById('st-ranks-and-tree').innerHTML =
+      '<div style="margin-bottom:12px;">' + ranksHtml + '</div>' +
+      '<div style="border-top:1px solid #1f232d; padding-top:10px; display:flex; flex-direction:column; gap:6px; font-size:12.5px;">' +
+        '<div style="display:flex; justify-content:space-between;"><span>Узлов на холсте Древа:</span><strong>' + st.nodesCount + '</strong></div>' +
+        '<div style="display:flex; justify-content:space-between;"><span>Соединительных линий-ветвей:</span><strong>' + st.edgesCount + '</strong></div>' +
         '<div style="display:flex; justify-content:space-between;"><span>Максимальная глубина ветвей от Sai:</span><strong>' + st.maxDepth + ' ур.</strong></div>' +
-        '<div style="display:flex; justify-content:space-between;"><span>Игроков без привязки к ветви:</span><strong style="color:' + (st.disconnectedNodes > 0 ? '#fbbf24' : '#10b981') + ';">' + st.disconnectedNodes + '</strong></div>' +
+        '<div style="display:flex; justify-content:space-between;"><span>Ячеек без привязки к ветви:</span><strong style="color:' + (st.disconnectedNodes > 0 ? '#fbbf24' : '#10b981') + ';">' + st.disconnectedNodes + '</strong></div>' +
       '</div>';
 
-    // 4. Таблица пользователей
+    // 6. Последние сообщения
+    var recentEl = document.getElementById('st-recent-activity');
+    if (st.recentMsgs.length === 0) {
+      recentEl.innerHTML = '<div style="color:#6b7280;">Сообщений в чатах пока не было.</div>';
+    } else {
+      recentEl.innerHTML = st.recentMsgs.map(function(m) {
+        return '<div style="background:#14171f; padding:7px 10px; border-radius:7px; display:flex; justify-content:space-between; gap:10px;">' +
+          '<div><span style="color:#818cf8; font-weight:600;">[' + m.channel + ']</span> <strong>' + m.author + ':</strong> <span style="color:#d1d5db;">' + m.text + '</span></div>' +
+          '<span style="color:#6b7280; font-size:11px; white-space:nowrap;">' + m.time + '</span>' +
+        '</div>';
+      }).join('');
+    }
+
+    // 7. Таблица пользователей
     var filteredRows = st.userRows.filter(function(r) {
       if (!q) return true;
       return r.acc.username.toLowerCase().indexOf(q) !== -1 ||
@@ -2579,24 +2816,28 @@
 
     var tbody = document.getElementById('st-users-tbody');
     if (filteredRows.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#6b7280; padding:18px;">Пользователи не найдены</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:#6b7280; padding:18px;">Пользователи не найдены</td></tr>';
     } else {
       tbody.innerHTML = filteredRows.map(function(r) {
         var chatsText = r.chats.length > 0 ? r.chats.join(', ') : '<span style="color:#6b7280;">Общий чат</span>';
+        var onlineBadge = r.isOnline
+          ? '<span style="color:#10b981; font-size:11px; font-weight:600;"><span class="online-dot"></span>Онлайн</span>'
+          : '<span style="color:#6b7280; font-size:11px;"><span class="offline-dot"></span>Офлайн</span>';
         return '<tr>' +
+          '<td>' + onlineBadge + '</td>' +
           '<td><div style="display:flex; align-items:center; gap:8px;"><img src="' + (r.acc.avatar || DEFAULT_AVA) + '" style="width:28px; height:28px; border-radius:50%;"><div><strong>' + r.acc.username + '</strong><div style="font-size:11px; color:#888;">@' + r.acc.tag + '</div></div></div></td>' +
           '<td><div style="font-size:11px; font-family:monospace;">' + r.acc.id + '</div><div style="font-size:11px; color:#9ca3af;">' + (r.acc.email || 'скрыта') + '</div></td>' +
           '<td><span style="padding:2px 7px; border-radius:5px; font-size:11px; font-weight:700; background:' + (r.isCr ? 'rgba(245,158,11,0.2)' : 'rgba(99,102,241,0.2)') + '; color:' + (r.isCr ? '#fbbf24' : '#818cf8') + ';">' + r.rank + '</span></td>' +
           '<td>' + chatsText + '</td>' +
           '<td><strong>' + r.msgsCount + '</strong></td>' +
+          '<td style="color:#9ca3af;">' + r.charsCount + '</td>' +
           '<td>' + r.signedCount + ' из ' + r.assignedCount + '</td>' +
-          '<td>' + (r.inTree ? '<span style="color:#10b981;">✔ На ветви</span>' : '<span style="color:#6b7280;">Нет</span>') + '</td>' +
-          '<td style="color:#9ca3af; font-size:11.5px;">' + (r.acc.createdAt || '—') + '</td>' +
+          '<td>' + (r.inTree ? '<span style="color:#10b981;">✔ Ур. ' + (r.treeLevel !== null ? r.treeLevel : '?') + '</span>' : '<span style="color:#6b7280;">Нет</span>') + '</td>' +
         '</tr>';
       }).join('');
     }
 
-    // 5. Техническая сводка по сайту
+    // 8. Техническая сводка
     var imgsCount = document.querySelectorAll('img').length;
     var linksCount = document.querySelectorAll('a').length;
     document.getElementById('st-tech-info').innerHTML =
@@ -2604,8 +2845,8 @@
       '<div><strong>Разрешение экрана:</strong> ' + window.innerWidth + ' × ' + window.innerHeight + ' px</div>' +
       '<div><strong>Изображений на странице:</strong> ' + imgsCount + ' шт.</div>' +
       '<div><strong>Ссылок на странице:</strong> ' + linksCount + ' шт.</div>' +
-      '<div><strong>Первый визит:</strong> ' + (st.telemetry.firstVisit || '—') + '</div>' +
-      '<div><strong>Последний визит:</strong> ' + (st.telemetry.lastVisit || '—') + '</div>';
+      '<div><strong>Первый запуск:</strong> ' + (st.telemetry.firstVisit || '—') + '</div>' +
+      '<div><strong>Последняя активность:</strong> ' + (st.telemetry.lastVisit || '—') + '</div>';
   }
 
   function exportStatsJson() {
@@ -2648,7 +2889,6 @@
       if (overlay) overlay.classList.add('open');
     };
 
-    // Следим за входом/выходом Создателя, чтобы показывать/скрывать кнопку Статистики
     setInterval(function() {
       var btn = document.getElementById('btn-tab-stats');
       if (btn) {
@@ -2658,7 +2898,8 @@
   }
 
   function initStatsModule() {
-    trackSiteVisit();
+    sendOnlineHeartbeat();
+    setInterval(sendOnlineHeartbeat, 8000);
     injectStatsButton();
 
     var closeBtn = document.getElementById('st-close-btn');
