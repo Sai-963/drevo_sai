@@ -2157,5 +2157,540 @@
   }
 })();
 </script>
+<!-- === МОДУЛЬ ПОЛНОЙ СТАТИСТИКИ ПО ПОЛЬЗОВАТЕЛЯМ И САЙТУ (ДОБАВИТЬ ПОСЛЕ ОСНОВНОГО СКРИПТА) === -->
+<style>
+  .sai-nav-btn.stats-btn {
+    border-color: #10b981 !important;
+    color: #34d399 !important;
+    background: #0d211b !important;
+  }
+  .sai-nav-btn.stats-btn:hover {
+    background: #133329 !important;
+    color: #6ee7b7 !important;
+  }
+
+  .sai-stats-overlay {
+    position: fixed !important;
+    top: 64px !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    background: #060709 !important;
+    z-index: 2147483643 !important;
+    display: none !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    overflow-y: auto !important;
+    padding: 20px 16px 60px 16px !important;
+    font-family: system-ui, -apple-system, sans-serif !important;
+    color: #e5e7eb !important;
+    box-sizing: border-box !important;
+  }
+  .sai-stats-overlay.open {
+    display: flex !important;
+  }
+
+  .sai-stats-wrap {
+    width: 100% !important;
+    max-width: 1080px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 16px !important;
+  }
+
+  .sai-stats-top {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+    padding-bottom: 12px !important;
+    border-bottom: 1px solid #1f232b !important;
+  }
+
+  .sai-kpi-grid {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)) !important;
+    gap: 12px !important;
+  }
+
+  .sai-kpi-card {
+    background: #0e1015 !important;
+    border: 1px solid #222630 !important;
+    border-radius: 12px !important;
+    padding: 14px 16px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+  }
+  .sai-kpi-val {
+    font-size: 24px !important;
+    font-weight: 800 !important;
+    color: #fff !important;
+    line-height: 1.1 !important;
+  }
+  .sai-kpi-label {
+    font-size: 12px !important;
+    color: #9ca3af !important;
+    font-weight: 600 !important;
+  }
+  .sai-kpi-sub {
+    font-size: 11px !important;
+    color: #6b7280 !important;
+  }
+
+  .sai-stats-section {
+    background: #0e1015 !important;
+    border: 1px solid #222630 !important;
+    border-radius: 12px !important;
+    padding: 16px !important;
+  }
+  .sai-stats-sec-title {
+    margin: 0 0 12px 0 !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    color: #f3f4f6 !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+  }
+
+  .sai-stats-table-wrap {
+    width: 100% !important;
+    overflow-x: auto !important;
+  }
+  .sai-stats-table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 12.5px !important;
+    text-align: left !important;
+  }
+  .sai-stats-table th {
+    padding: 9px 10px !important;
+    color: #9ca3af !important;
+    font-weight: 700 !important;
+    border-bottom: 1px solid #222630 !important;
+    white-space: nowrap !important;
+  }
+  .sai-stats-table td {
+    padding: 9px 10px !important;
+    border-bottom: 1px solid #181b22 !important;
+    color: #e5e7eb !important;
+    vertical-align: middle !important;
+  }
+  .sai-stats-table tr:hover td {
+    background: rgba(255, 255, 255, 0.03) !important;
+  }
+
+  .sai-bar-row {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    margin-bottom: 8px !important;
+    font-size: 12px !important;
+  }
+  .sai-bar-track {
+    flex: 1 !important;
+    height: 8px !important;
+    background: #181b22 !important;
+    border-radius: 99px !important;
+    overflow: hidden !important;
+  }
+  .sai-bar-fill {
+    height: 100% !important;
+    background: linear-gradient(90deg, #10b981, #3b82f6) !important;
+    border-radius: 99px !important;
+  }
+
+  .sai-st-btn {
+    background: #161922 !important;
+    border: 1px solid #2e3340 !important;
+    color: #e5e7eb !important;
+    padding: 7px 12px !important;
+    border-radius: 8px !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+  }
+  .sai-st-btn:hover { background: #222734 !important; }
+</style>
+
+<div class="sai-stats-overlay" id="sai-stats-overlay">
+  <div class="sai-stats-wrap">
+    <div class="sai-stats-top">
+      <div>
+        <h2 style="margin:0; font-size:19px; color:#fff;">📊 Аналитика и статистика Древа Sai</h2>
+        <div style="font-size:12px; color:#9ca3af;" id="st-updated-at">Сводка по пользователям, чатам, договорам и системе</div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="sai-st-btn" id="st-refresh-btn">🔄 Обновить</button>
+        <button type="button" class="sai-st-btn" id="st-export-btn">💾 Скачать отчёт (.json)</button>
+        <button type="button" class="sai-st-btn" id="st-close-btn" style="background:#261414 !important; border-color:#5c2424 !important;">✕ Закрыть</button>
+      </div>
+    </div>
+
+    <!-- Главные карточки показателей -->
+    <div class="sai-kpi-grid" id="st-kpi-grid"></div>
+
+    <!-- Две колонки: Активность чатов и Иерархия дерева -->
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:14px;">
+      <div class="sai-stats-section">
+        <h3 class="sai-stats-sec-title">💬 Статистика по чатам и каналам</h3>
+        <div id="st-chats-breakdown"></div>
+      </div>
+      <div class="sai-stats-section">
+        <h3 class="sai-stats-sec-title">🌳 Метрики графа «Древо Sai»</h3>
+        <div id="st-tree-breakdown"></div>
+      </div>
+    </div>
+
+    <!-- Полный реестр зарегистрированных пользователей -->
+    <div class="sai-stats-section">
+      <div class="sai-stats-sec-title">
+        <span>👥 Реестр пользователей и их активность</span>
+        <input id="st-user-search" placeholder="Поиск по нику, тегу, званию..." style="background:#060709; border:1px solid #2a2f3b; color:#fff; padding:6px 10px; border-radius:7px; font-size:12px; width:220px; max-width:100%;">
+      </div>
+      <div class="sai-stats-table-wrap">
+        <table class="sai-stats-table">
+          <thead>
+            <tr>
+              <th>Игрок</th>
+              <th>Discord ID / Почта</th>
+              <th>Звание</th>
+              <th>Подразделения (чаты)</th>
+              <th>Сообщений</th>
+              <th>Договоры</th>
+              <th>В Древе</th>
+              <th>Регистрация</th>
+            </tr>
+          </thead>
+          <tbody id="st-users-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Техническая сводка по сайту и хранилищу -->
+    <div class="sai-stats-section">
+      <h3 class="sai-stats-sec-title">⚙️ Техническая сводка по сайту и браузеру</h3>
+      <div id="st-tech-info" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:10px; font-size:12.5px; color:#d1d5db;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  var CREATOR_EMAIL = 'sai963369skorpun@gmail.com';
+  var DEFAULT_AVA = 'https://sai-963.github.io/drevo_sai/base.jpg';
+
+  function checkIsCreator() {
+    try {
+      var session = JSON.parse(localStorage.getItem('sai_active_session') || 'null');
+      if (!session) return false;
+      var accounts = JSON.parse(localStorage.getItem('sai_accounts') || '{}');
+      var u = accounts[session.id];
+      return !!(u && u.discordVerifiedEmail && u.discordVerifiedEmail.toLowerCase() === CREATOR_EMAIL.toLowerCase());
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // Трекинг посещений сайта для статистики
+  function trackSiteVisit() {
+    try {
+      var stats = JSON.parse(localStorage.getItem('sai_site_telemetry') || '{"visits":0,"firstVisit":"","lastVisit":""}');
+      var nowStr = new Date().toLocaleString('ru-RU');
+      if (!sessionStorage.getItem('sai_visit_counted')) {
+        stats.visits = (stats.visits || 0) + 1;
+        if (!stats.firstVisit) stats.firstVisit = nowStr;
+        stats.lastVisit = nowStr;
+        sessionStorage.setItem('sai_visit_counted', '1');
+        localStorage.setItem('sai_site_telemetry', JSON.stringify(stats));
+      }
+    } catch (e) {}
+  }
+
+  function collectAllStats() {
+    var accountsObj = JSON.parse(localStorage.getItem('sai_accounts') || '{}');
+    var accounts = Object.values(accountsObj);
+    var ranks = JSON.parse(localStorage.getItem('sai_user_ranks') || '{}');
+    var channels = JSON.parse(localStorage.getItem('sai_channels') || '{}');
+    var customContracts = JSON.parse(localStorage.getItem('sai_custom_contracts') || '[]');
+    var customTreaties = JSON.parse(localStorage.getItem('sai_custom_treaties') || '[]');
+    var proposals = JSON.parse(localStorage.getItem('sai_proposals') || '[]');
+    var graph = JSON.parse(localStorage.getItem('sai_tree_graph_v1') || '{"nodes":[],"edges":[]}');
+    var telemetry = JSON.parse(localStorage.getItem('sai_site_telemetry') || '{"visits":1,"firstVisit":"—","lastVisit":"—"}');
+
+    // Собираем сообщения по всем каналам (Общий + закрытые)
+    var channelStats = [];
+    var totalMessages = 0;
+    var msgByAuthor = {};
+
+    var allChannelIds = ['general'].concat(Object.keys(channels));
+    allChannelIds.forEach(function(chId) {
+      var msgs = JSON.parse(localStorage.getItem('sai_chat_' + chId) || '[]');
+      totalMessages += msgs.length;
+      msgs.forEach(function(m) {
+        var key = (m.author || '').toLowerCase();
+        msgByAuthor[key] = (msgByAuthor[key] || 0) + 1;
+      });
+      channelStats.push({
+        id: chId,
+        name: chId === 'general' ? '🌐 Общий чат' : ('🔒 ' + (channels[chId] ? channels[chId].name : chId)),
+        count: msgs.length,
+        membersCount: chId === 'general' ? 'Все без отдела' : ((channels[chId] && channels[chId].members) ? channels[chId].members.length : 0)
+      });
+    });
+
+    // Подсчёт подписанных договоров по всем игрокам
+    var totalSignedContracts = 0;
+    var userRows = accounts.map(function(acc) {
+      var isCr = acc.discordVerifiedEmail && acc.discordVerifiedEmail.toLowerCase() === CREATOR_EMAIL.toLowerCase();
+      var rank = isCr ? '👑 Создатель' : (ranks[acc.tag.toLowerCase()] || ranks[acc.username.toLowerCase()] || ranks[acc.id] || 'Наблюдатель');
+
+      var uTag = acc.tag.toLowerCase();
+      var uName = acc.username.toLowerCase();
+      var userChats = Object.keys(channels).filter(function(chId) {
+        var m = channels[chId].members || [];
+        return m.indexOf(uTag) !== -1 || m.indexOf(uName) !== -1 || m.indexOf(acc.id) !== -1;
+      }).map(function(chId) { return channels[chId].name; });
+
+      var signedObj = JSON.parse(localStorage.getItem('sai_contracts_' + acc.id) || '{}');
+      var signedCount = Object.keys(signedObj).length;
+      totalSignedContracts += signedCount;
+
+      var assignedToUser = customContracts.filter(function(c) {
+        return c.target === uTag || c.target === uName || c.target === acc.id;
+      }).length;
+
+      var inTree = (graph.nodes || []).some(function(n) {
+        return n.nick.toLowerCase() === uName || n.nick.toLowerCase() === uTag || (isCr && n.isRoot);
+      });
+
+      var msgsCount = (msgByAuthor[uName] || 0) + (msgByAuthor[uTag] || 0);
+
+      return {
+        acc: acc,
+        isCr: isCr,
+        rank: rank,
+        chats: userChats,
+        msgsCount: msgsCount,
+        signedCount: signedCount,
+        assignedCount: assignedToUser,
+        inTree: inTree
+      };
+    });
+
+    // Глубина ветвей в графе
+    var dist = { 'root_sai': 0 };
+    var q = ['root_sai'];
+    while (q.length > 0) {
+      var curr = q.shift();
+      (graph.edges || []).forEach(function(e) {
+        var nb = e.from === curr ? e.to : (e.to === curr ? e.from : null);
+        if (nb && dist[nb] === undefined) {
+          dist[nb] = dist[curr] + 1;
+          q.push(nb);
+        }
+      });
+    }
+    var maxDepth = 0;
+    Object.values(dist).forEach(function(d) { if (d > maxDepth) maxDepth = d; });
+    var disconnectedNodes = (graph.nodes || []).filter(function(n) { return dist[n.id] === undefined; }).length;
+
+    // Размер занятого localStorage в КБ
+    var storageBytes = 0;
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (k && k.indexOf('sai_') === 0) {
+        storageBytes += (k.length + (localStorage.getItem(k) || '').length) * 2;
+      }
+    }
+
+    return {
+      accounts: accounts,
+      userRows: userRows,
+      channelStats: channelStats,
+      totalMessages: totalMessages,
+      customContractsCount: customContracts.length,
+      totalSignedContracts: totalSignedContracts,
+      customTreatiesCount: customTreaties.length,
+      proposalsCount: proposals.length,
+      nodesCount: (graph.nodes || []).length,
+      edgesCount: (graph.edges || []).length,
+      maxDepth: maxDepth,
+      disconnectedNodes: disconnectedNodes,
+      telemetry: telemetry,
+      storageKB: (storageBytes / 1024).toFixed(2)
+    };
+  }
+
+  function renderStatsDashboard(filterQuery) {
+    var st = collectAllStats();
+    var q = (filterQuery || '').toLowerCase().trim();
+
+    document.getElementById('st-updated-at').textContent = 'Обновлено: ' + new Date().toLocaleTimeString('ru-RU') + ' • Память данных: ' + st.storageKB + ' КБ';
+
+    // 1. KPI карточки
+    var kpis = [
+      { label: 'Зарегистрировано игроков', val: st.accounts.length, sub: 'С привязкой Discord и паролем' },
+      { label: 'Всего сообщений', val: st.totalMessages, sub: 'Во всех ' + st.channelStats.length + ' каналах' },
+      { label: 'Участников в Древе', val: st.nodesCount, sub: 'Связей-ветвей: ' + st.edgesCount },
+      { label: 'Личных договоров', val: st.signedCount !== undefined ? st.signedCount : (st.totalSignedContracts + ' / ' + st.customContractsCount), sub: 'Подписано / назначено' },
+      { label: 'Дипломатия и заявки', val: st.customTreatiesCount + ' / ' + st.proposalsCount, sub: 'Пактов / входящих предложений' },
+      { label: 'Открытий сайта (браузер)', val: st.telemetry.visits, sub: 'С ' + (st.telemetry.firstVisit || 'сегодня') }
+    ];
+
+    document.getElementById('st-kpi-grid').innerHTML = kpis.map(function(k) {
+      return '<div class="sai-kpi-card">' +
+        '<div class="sai-kpi-label">' + k.label + '</div>' +
+        '<div class="sai-kpi-val">' + k.val + '</div>' +
+        '<div class="sai-kpi-sub">' + k.sub + '</div>' +
+      '</div>';
+    }).join('');
+
+    // 2. Разбивка по чатам
+    var maxMsg = Math.max(1, Math.max.apply(null, st.channelStats.map(function(c) { return c.count; })));
+    document.getElementById('st-chats-breakdown').innerHTML = st.channelStats.map(function(c) {
+      var pct = Math.round((c.count / maxMsg) * 100);
+      return '<div class="sai-bar-row">' +
+        '<div style="width:145px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="' + c.name + '">' + c.name + '</div>' +
+        '<div class="sai-bar-track"><div class="sai-bar-fill" style="width:' + pct + '%;"></div></div>' +
+        '<div style="min-width:65px; text-align:right; color:#9ca3af;">' + c.count + ' сообщ.</div>' +
+      '</div>';
+    }).join('');
+
+    // 3. Метрики графа Древа
+    document.getElementById('st-tree-breakdown').innerHTML =
+      '<div style="display:flex; flex-direction:column; gap:8px; font-size:13px;">' +
+        '<div style="display:flex; justify-content:space-between;"><span>Всего ячеек (узлов) на холсте:</span><strong>' + st.nodesCount + '</strong></div>' +
+        '<div style="display:flex; justify-content:space-between;"><span>Соединительных ветвей:</span><strong>' + st.edgesCount + '</strong></div>' +
+        '<div style="display:flex; justify-content:space-between;"><span>Максимальная глубина ветвей от Sai:</span><strong>' + st.maxDepth + ' ур.</strong></div>' +
+        '<div style="display:flex; justify-content:space-between;"><span>Игроков без привязки к ветви:</span><strong style="color:' + (st.disconnectedNodes > 0 ? '#fbbf24' : '#10b981') + ';">' + st.disconnectedNodes + '</strong></div>' +
+      '</div>';
+
+    // 4. Таблица пользователей
+    var filteredRows = st.userRows.filter(function(r) {
+      if (!q) return true;
+      return r.acc.username.toLowerCase().indexOf(q) !== -1 ||
+        r.acc.tag.toLowerCase().indexOf(q) !== -1 ||
+        r.rank.toLowerCase().indexOf(q) !== -1 ||
+        (r.acc.email && r.acc.email.toLowerCase().indexOf(q) !== -1);
+    });
+
+    var tbody = document.getElementById('st-users-tbody');
+    if (filteredRows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#6b7280; padding:18px;">Пользователи не найдены</td></tr>';
+    } else {
+      tbody.innerHTML = filteredRows.map(function(r) {
+        var chatsText = r.chats.length > 0 ? r.chats.join(', ') : '<span style="color:#6b7280;">Общий чат</span>';
+        return '<tr>' +
+          '<td><div style="display:flex; align-items:center; gap:8px;"><img src="' + (r.acc.avatar || DEFAULT_AVA) + '" style="width:28px; height:28px; border-radius:50%;"><div><strong>' + r.acc.username + '</strong><div style="font-size:11px; color:#888;">@' + r.acc.tag + '</div></div></div></td>' +
+          '<td><div style="font-size:11px; font-family:monospace;">' + r.acc.id + '</div><div style="font-size:11px; color:#9ca3af;">' + (r.acc.email || 'скрыта') + '</div></td>' +
+          '<td><span style="padding:2px 7px; border-radius:5px; font-size:11px; font-weight:700; background:' + (r.isCr ? 'rgba(245,158,11,0.2)' : 'rgba(99,102,241,0.2)') + '; color:' + (r.isCr ? '#fbbf24' : '#818cf8') + ';">' + r.rank + '</span></td>' +
+          '<td>' + chatsText + '</td>' +
+          '<td><strong>' + r.msgsCount + '</strong></td>' +
+          '<td>' + r.signedCount + ' из ' + r.assignedCount + '</td>' +
+          '<td>' + (r.inTree ? '<span style="color:#10b981;">✔ На ветви</span>' : '<span style="color:#6b7280;">Нет</span>') + '</td>' +
+          '<td style="color:#9ca3af; font-size:11.5px;">' + (r.acc.createdAt || '—') + '</td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    // 5. Техническая сводка по сайту
+    var imgsCount = document.querySelectorAll('img').length;
+    var linksCount = document.querySelectorAll('a').length;
+    document.getElementById('st-tech-info').innerHTML =
+      '<div><strong>Адрес сайта:</strong> ' + window.location.hostname + window.location.pathname + '</div>' +
+      '<div><strong>Разрешение экрана:</strong> ' + window.innerWidth + ' × ' + window.innerHeight + ' px</div>' +
+      '<div><strong>Изображений на странице:</strong> ' + imgsCount + ' шт.</div>' +
+      '<div><strong>Ссылок на странице:</strong> ' + linksCount + ' шт.</div>' +
+      '<div><strong>Первый визит:</strong> ' + (st.telemetry.firstVisit || '—') + '</div>' +
+      '<div><strong>Последний визит:</strong> ' + (st.telemetry.lastVisit || '—') + '</div>';
+  }
+
+  function exportStatsJson() {
+    var st = collectAllStats();
+    var blob = new Blob([JSON.stringify(st, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'drevo_sai_stats_' + new Date().toISOString().slice(0, 10) + '.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function injectStatsButton() {
+    var navLinks = document.querySelector('.sai-nav-links');
+    var consoleBtn = document.getElementById('btn-tab-console');
+    if (!navLinks || document.getElementById('btn-tab-stats')) return;
+
+    var statsBtn = document.createElement('button');
+    statsBtn.type = 'button';
+    statsBtn.id = 'btn-tab-stats';
+    statsBtn.className = 'sai-nav-btn stats-btn';
+    statsBtn.textContent = '📊 Статистика';
+    statsBtn.style.setProperty('display', checkIsCreator() ? 'inline-flex' : 'none', 'important');
+
+    if (consoleBtn && consoleBtn.nextSibling) {
+      navLinks.insertBefore(statsBtn, consoleBtn.nextSibling);
+    } else {
+      navLinks.appendChild(statsBtn);
+    }
+
+    var overlay = document.getElementById('sai-stats-overlay');
+    statsBtn.onclick = function() {
+      var drawer = document.getElementById('profile-drawer');
+      if (drawer) drawer.classList.remove('open');
+      var treeOv = document.getElementById('sai-tree-overlay');
+      if (treeOv) treeOv.classList.remove('open');
+
+      renderStatsDashboard('');
+      if (overlay) overlay.classList.add('open');
+    };
+
+    // Следим за входом/выходом Создателя, чтобы показывать/скрывать кнопку Статистики
+    setInterval(function() {
+      var btn = document.getElementById('btn-tab-stats');
+      if (btn) {
+        btn.style.setProperty('display', checkIsCreator() ? 'inline-flex' : 'none', 'important');
+      }
+    }, 1000);
+  }
+
+  function initStatsModule() {
+    trackSiteVisit();
+    injectStatsButton();
+
+    var closeBtn = document.getElementById('st-close-btn');
+    var refreshBtn = document.getElementById('st-refresh-btn');
+    var exportBtn = document.getElementById('st-export-btn');
+    var searchInp = document.getElementById('st-user-search');
+    var overlay = document.getElementById('sai-stats-overlay');
+
+    if (closeBtn && overlay) {
+      closeBtn.onclick = function() { overlay.classList.remove('open'); };
+    }
+    if (refreshBtn) {
+      refreshBtn.onclick = function() {
+        renderStatsDashboard(searchInp ? searchInp.value : '');
+      };
+    }
+    if (exportBtn) {
+      exportBtn.onclick = exportStatsJson;
+    }
+    if (searchInp) {
+      searchInp.oninput = function() {
+        renderStatsDashboard(searchInp.value);
+      };
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initStatsModule);
+  } else {
+    initStatsModule();
+  }
+})();
+</script>
 </body>
 </html>
