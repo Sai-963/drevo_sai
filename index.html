@@ -2933,7 +2933,7 @@
   }
 })();
 </script>
-<!-- === МОДУЛЬ ИНТЕРАКТИВНЫХ ИВЕНТОВ НА САЙТЕ (ПИКСЕЛЬ-БАТТЛ, ЗАРАЖЕНИЕ, БОСС-КЛИКЕР + РЕЖИМ ТЕСТА) === -->
+<!-- === МОДУЛЬ ИНТЕРАКТИВНЫХ ИВЕНТОВ V3 + ФИКС ПЕРЕКЛЮЧЕНИЯ ВСЕХ ОКОН САЙТА === -->
 <style>
   .sai-events-overlay {
     position: fixed !important;
@@ -2947,7 +2947,7 @@
     flex-direction: column !important;
     align-items: center !important;
     overflow-y: auto !important;
-    padding: 20px 16px 70px 16px !important;
+    padding: 18px 16px 70px 16px !important;
     font-family: system-ui, -apple-system, sans-serif !important;
     color: #e5e7eb !important;
     box-sizing: border-box !important;
@@ -2958,7 +2958,7 @@
 
   .sai-events-wrap {
     width: 100% !important;
-    max-width: 1040px !important;
+    max-width: 1120px !important;
     display: flex !important;
     flex-direction: column !important;
     gap: 16px !important;
@@ -2983,7 +2983,6 @@
     color: #9ca3af !important;
   }
 
-  /* Панель управления заготовками для Создателя */
   .sai-ev-presets-box {
     background: #0d0f14 !important;
     border: 1px solid #2b2440 !important;
@@ -2996,7 +2995,7 @@
 
   .sai-presets-grid {
     display: grid !important;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)) !important;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)) !important;
     gap: 12px !important;
   }
 
@@ -3042,7 +3041,6 @@
     color: #fca5a5 !important;
   }
 
-  /* Игровая арена активного ивента */
   .sai-arena-box {
     background: #0c0e13 !important;
     border: 1px solid #262b36 !important;
@@ -3053,20 +3051,26 @@
     gap: 14px !important;
   }
 
-  /* Пиксель-баттл холст */
-  .sai-px-wrap {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    gap: 12px !important;
-  }
-  #sai-px-canvas {
+  /* === 1. ГИГАНТСКИЙ ПИКСЕЛЬ-БАТТЛ 128x128 С ЗУМОМ === */
+  .sai-px-viewport {
+    position: relative !important;
+    width: 100% !important;
+    height: 540px !important;
     background: #111318 !important;
-    border: 2px solid #374151 !important;
-    border-radius: 6px !important;
+    border: 2px solid #2e3442 !important;
+    border-radius: 10px !important;
+    overflow: hidden !important;
+    cursor: grab !important;
+    touch-action: none !important;
+  }
+  .sai-px-viewport:active { cursor: grabbing !important; }
+  #sai-px-canvas {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
     image-rendering: pixelated !important;
-    cursor: crosshair !important;
-    max-width: 100% !important;
+    transform-origin: 0 0 !important;
+    box-shadow: 0 0 30px rgba(0,0,0,0.9) !important;
   }
   .sai-palette {
     display: flex !important;
@@ -3078,72 +3082,81 @@
     width: 26px !important;
     height: 26px !important;
     border-radius: 6px !important;
-    border: 2px solid transparent !important;
+    border: 2px solid #2a2f3c !important;
     cursor: pointer !important;
     transition: transform 0.1s !important;
   }
   .sai-swatch.active {
-    border-color: #fff !important;
-    transform: scale(1.18) !important;
-    box-shadow: 0 0 10px rgba(255,255,255,0.6) !important;
+    border-color: #10b981 !important;
+    transform: scale(1.2) !important;
+    box-shadow: 0 0 10px rgba(16,185,129,0.7) !important;
   }
 
-  /* Заражение (Сектора Древа) */
-  .sai-inf-grid {
+  /* === 2. ЗАХВАТ ТЕРРИТОРИЙ (КЛАНОВАЯ КАРТА 10x10) === */
+  .sai-war-grid {
     display: grid !important;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important;
-    gap: 10px !important;
-  }
-  .sai-sector-card {
-    background: #13161f !important;
-    border: 1px solid #282e3d !important;
-    border-radius: 10px !important;
-    padding: 12px !important;
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 8px !important;
-  }
-  .sai-sector-card.infected {
-    border-color: #ef4444 !important;
-    background: rgba(127, 29, 29, 0.22) !important;
-  }
-  .sai-hp-bar {
+    grid-template-columns: repeat(10, 1fr) !important;
+    gap: 4px !important;
+    max-width: 520px !important;
     width: 100% !important;
-    height: 8px !important;
-    background: #1f2430 !important;
-    border-radius: 99px !important;
-    overflow: hidden !important;
+    margin: 0 auto !important;
   }
-  .sai-hp-fill {
-    height: 100% !important;
-    transition: width 0.25s !important;
+  .sai-war-cell {
+    aspect-ratio: 1 / 1 !important;
+    border-radius: 6px !important;
+    border: 1px solid rgba(255,255,255,0.12) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    cursor: pointer !important;
+    transition: transform 0.1s, filter 0.15s !important;
+    color: #fff !important;
+    text-shadow: 0 1px 2px #000 !important;
+  }
+  .sai-war-cell:hover {
+    transform: scale(1.08) !important;
+    filter: brightness(1.2) !important;
+    z-index: 2 !important;
   }
 
-  /* Глобальный баннер заражения на всём сайте */
+  /* === 3. РУЛЕТКА / СУНДУК ДРЕВА (УДАЧА И ТИТУЛЫ) === */
+  .sai-drop-card {
+    background: #13161f !important;
+    border: 1px solid #2a3040 !important;
+    border-radius: 12px !important;
+    padding: 22px !important;
+    max-width: 480px !important;
+    width: 100% !important;
+    margin: 0 auto !important;
+    text-align: center !important;
+  }
+
   .sai-global-infection-banner {
     position: fixed !important;
     bottom: 14px !important;
     left: 50% !important;
     transform: translateX(-50%) !important;
-    background: rgba(127, 29, 29, 0.94) !important;
-    border: 1px solid #ef4444 !important;
-    color: #fecaca !important;
-    padding: 8px 16px !important;
+    background: rgba(16, 185, 129, 0.95) !important;
+    border: 1px solid #6ee7b7 !important;
+    color: #03150e !important;
+    padding: 8px 18px !important;
     border-radius: 99px !important;
     font-size: 12px !important;
-    font-weight: 700 !important;
+    font-weight: 800 !important;
     z-index: 2147483640 !important;
     display: none !important;
     align-items: center !important;
     gap: 8px !important;
-    box-shadow: 0 8px 25px rgba(0,0,0,0.8) !important;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.85) !important;
     cursor: pointer !important;
     font-family: system-ui, sans-serif !important;
   }
 </style>
 
 <div class="sai-global-infection-banner" id="sai-infection-banner">
-  ☣️ ВНИМАНИЕ: В Древе Sai идёт событие! Нажмите, чтобы открыть арену
+  🎉 В Древе Sai идёт ивент! Нажмите, чтобы участвовать
 </div>
 
 <div class="sai-events-overlay" id="sai-events-overlay">
@@ -3167,11 +3180,11 @@
       </div>
 
       <div class="sai-presets-grid">
-        <!-- Заготовка 1: Пиксель-баттл -->
+        <!-- Заготовка 1: Гигантское полотно 128x128 -->
         <div class="sai-preset-card">
           <div>
-            <div style="font-weight:700; font-size:14.5px; color:#fff; margin-bottom:4px;">🎨 Полотно Древа (Пиксель-баттл)</div>
-            <p style="margin:0; font-size:12px; color:#9ca3af; line-height:1.4;">Гигантское поле 64×64 пикселя. Каждый игрок может поставить 1 пиксель раз в 5 минут (в режиме теста — без задержки).</p>
+            <div style="font-weight:700; font-size:14.5px; color:#fff; margin-bottom:4px;">🎨 Гигантское Полотно (128×128)</div>
+            <p style="margin:0; font-size:12px; color:#9ca3af; line-height:1.4;">Белый холст на 16 384 пикселя с приближением и палитрой. Игроки ставят 1 пиксель раз в 5 минут (в тесте — без задержки).</p>
           </div>
           <div style="display:flex; gap:8px;">
             <button type="button" class="sai-ev-btn launch js-launch-ev" data-type="pixel" data-mode="live" style="flex:1;">▶ Запустить</button>
@@ -3179,33 +3192,32 @@
           </div>
         </div>
 
-        <!-- Заготовка 2: Заражение Древа -->
+        <!-- Заготовка 2: Битва за сектора (Карта 10x10) -->
         <div class="sai-preset-card">
           <div>
-            <div style="font-weight:700; font-size:14.5px; color:#fff; margin-bottom:4px;">☣️ Заражение Ствола</div>
-            <p style="margin:0; font-size:12px; color:#9ca3af; line-height:1.4;">Вирус атакует 6 секторов Древа. Игроки должны вовремя очищать заражённые ветви, пока уровень вируса не достиг 100%.</p>
+            <div style="font-weight:700; font-size:14.5px; color:#fff; margin-bottom:4px;">🗺️ Захват Секторов (Карта 10×10)</div>
+            <p style="margin:0; font-size:12px; color:#9ca3af; line-height:1.4;">Наглядная тактическая карта из 100 клеток. Игроки захватывают клетки в свой цвет и удерживают территорию за собой.</p>
           </div>
           <div style="display:flex; gap:8px;">
-            <button type="button" class="sai-ev-btn launch js-launch-ev" data-type="infection" data-mode="live" style="flex:1;">▶ Запустить</button>
-            <button type="button" class="sai-ev-btn test js-launch-ev" data-type="infection" data-mode="test" style="flex:1;">🧪 Тест (для меня)</button>
+            <button type="button" class="sai-ev-btn launch js-launch-ev" data-type="territory" data-mode="live" style="flex:1;">▶ Запустить</button>
+            <button type="button" class="sai-ev-btn test js-launch-ev" data-type="territory" data-mode="test" style="flex:1;">🧪 Тест (для меня)</button>
           </div>
         </div>
 
-        <!-- Заготовка 3: Защита Обелиска / Общий сбор -->
+        <!-- Заготовка 3: Испытание Удачи (Артефакты Древа) -->
         <div class="sai-preset-card">
           <div>
-            <div style="font-weight:700; font-size:14.5px; color:#fff; margin-bottom:4px;">⚡ Энергия Ствола (Общий рейд)</div>
-            <p style="margin:0; font-size:12px; color:#9ca3af; line-height:1.4;">Командный ивент: участники вместе заряжают ядро Древа энергией до 1000 единиц, соревнуясь в личном вкладе.</p>
+            <div style="font-weight:700; font-size:14.5px; color:#fff; margin-bottom:4px;">🎲 Сокровищница Древа (Дроп)</div>
+            <p style="margin:0; font-size:12px; color:#9ca3af; line-height:1.4;">Игроки открывают тайник Древа и выбивают редкие артефакты и временные титулы (от обычных до мифических) с общей лентой дропа.</p>
           </div>
           <div style="display:flex; gap:8px;">
-            <button type="button" class="sai-ev-btn launch js-launch-ev" data-type="core" data-mode="live" style="flex:1;">▶ Запустить</button>
-            <button type="button" class="sai-ev-btn test js-launch-ev" data-type="core" data-mode="test" style="flex:1;">🧪 Тест (для меня)</button>
+            <button type="button" class="sai-ev-btn launch js-launch-ev" data-type="loot" data-mode="live" style="flex:1;">▶ Запустить</button>
+            <button type="button" class="sai-ev-btn test js-launch-ev" data-type="loot" data-mode="test" style="flex:1;">🧪 Тест (для меня)</button>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Игровая зона активного ивента или экран «Ивентов нет» -->
     <div id="sai-event-stage"></div>
   </div>
 </div>
@@ -3213,18 +3225,22 @@
 <script>
 (function() {
   var CREATOR_EMAIL = 'sai963369skorpun@gmail.com';
-  var PX_SIZE = 64;
-  var PX_SCALE = 8; // размер холста 512x512 px
-  var COOLDOWN_MS = 5 * 60 * 1000; // 5 минут
+  var PX_SIZE = 128; // Гигантское поле 128x128 = 16384 пикселей
+  var PX_CELL = 6;   // Базовый размер пикселя (768x768 px)
+  var COOLDOWN_MS = 5 * 60 * 1000;
 
   var PALETTE = [
-    '#ffffff', '#d1d5db', '#6b7280', '#111827',
-    '#ef4444', '#f97316', '#f59e0b', '#eab308',
-    '#22c55e', '#10b981', '#06b6d4', '#3b82f6',
-    '#6366f1', '#8b5cf6', '#ec4899', '#78350f'
+    '#ffffff', '#e5e7eb', '#9ca3af', '#4b5563', '#111827', '#000000',
+    '#ef4444', '#dc2626', '#f97316', '#f59e0b', '#eab308', '#84cc16',
+    '#22c55e', '#10b981', '#06b6d4', '#3b82f6', '#6366f1', '#8b5cf6',
+    '#d946ef', '#ec4899', '#f43f5e', '#92400e', '#78350f', '#fde047'
   ];
 
-  var selectedColor = '#10b981';
+  var selectedColor = '#111827';
+  var pxCam = { x: 40, y: 15, scale: 0.7 };
+  var pxDragging = false;
+  var pxDragMoved = false;
+  var pxStart = { x: 0, y: 0 };
   var tickerInterval = null;
 
   function checkIsCreator() {
@@ -3250,10 +3266,49 @@
     }
   }
 
-  // Состояние активного ивента: { type: 'pixel'|'infection'|'core', mode: 'live'|'test', startedAt: number, data: ... }
+  // === ЕДИНЫЙ МЕНЕДЖЕР ОКОН (ЗАКРЫВАЕТ ВСЕ ОСТАЛЬНЫЕ ОКНА ПРИ ПЕРЕКЛЮЧЕНИИ) ===
+  function closeAllOverlays() {
+    var drawer = document.getElementById('profile-drawer');
+    if (drawer) drawer.classList.remove('open');
+
+    var treeOv = document.getElementById('sai-tree-overlay');
+    if (treeOv) treeOv.classList.remove('open');
+
+    var statsOv = document.getElementById('sai-stats-overlay');
+    if (statsOv) statsOv.classList.remove('open');
+
+    var evOv = document.getElementById('sai-events-overlay');
+    if (evOv) evOv.classList.remove('open');
+
+    var nodeModal = document.getElementById('sai-node-modal');
+    if (nodeModal) nodeModal.classList.remove('open');
+  }
+
+  // Перехватываем клики по всем кнопкам шапки, чтобы окна никогда не накладывались друг на друга
+  function setupGlobalWindowSwitcher() {
+    document.addEventListener('click', function(e) {
+      var btn = e.target.closest('button');
+      if (!btn) return;
+
+      if (
+        btn.id === 'btn-brand-home' ||
+        btn.id === 'btn-tab-events' ||
+        btn.id === 'btn-tab-stats' ||
+        btn.id === 'btn-tab-contracts' ||
+        btn.id === 'btn-tab-treaties' ||
+        btn.id === 'btn-tab-chats' ||
+        btn.id === 'btn-tab-console' ||
+        btn.id === 'btn-open-auth' ||
+        btn.id === 'btn-open-profile'
+      ) {
+        closeAllOverlays();
+      }
+    }, true); // фаза capture: срабатывает ДО открытия нужного окна
+  }
+
   function getEventState() {
     try {
-      return JSON.parse(localStorage.getItem('sai_active_event_v2') || 'null');
+      return JSON.parse(localStorage.getItem('sai_active_event_v3') || 'null');
     } catch (e) {
       return null;
     }
@@ -3261,40 +3316,25 @@
 
   function saveEventState(st) {
     if (!st) {
-      localStorage.removeItem('sai_active_event_v2');
+      localStorage.removeItem('sai_active_event_v3');
     } else {
-      localStorage.setItem('sai_active_event_v2', JSON.stringify(st));
+      localStorage.setItem('sai_active_event_v3', JSON.stringify(st));
     }
   }
 
   function createInitialData(type) {
     if (type === 'pixel') {
-      // Массив из 64*64 = 4096 ячеек
-      var grid = new Array(PX_SIZE * PX_SIZE).fill('#161922');
+      // Изначально чисто-белое полотно 128x128
+      var grid = new Array(PX_SIZE * PX_SIZE).fill('#ffffff');
       return { grid: grid, totalPlaced: 0, cooldowns: {}, contributors: {} };
     }
-    if (type === 'infection') {
-      return {
-        virusLevel: 18,
-        curedCount: 0,
-        sectors: [
-          { name: 'Корневой узел', hp: 100, infected: false },
-          { name: 'Центральный ствол', hp: 70, infected: true },
-          { name: 'Восточная ветвь', hp: 100, infected: false },
-          { name: 'Западная ветвь', hp: 65, infected: true },
-          { name: 'Верхняя крона', hp: 100, infected: false },
-          { name: 'Архив договоров', hp: 100, infected: false }
-        ],
-        heroes: {}
-      };
+    if (type === 'territory') {
+      // Карта 10x10 (100 клеток)
+      var cells = new Array(100).fill(null);
+      return { cells: cells, userColors: {}, cooldowns: {} };
     }
-    if (type === 'core') {
-      return {
-        energy: 0,
-        goal: 1000,
-        lastClickByUser: {},
-        contributors: {}
-      };
+    if (type === 'loot') {
+      return { drops: [], cooldowns: {} };
     }
     return {};
   }
@@ -3303,11 +3343,14 @@
     if (!checkIsCreator()) return;
     var state = {
       type: type,
-      mode: mode, // 'live' или 'test'
+      mode: mode,
       startedAt: Date.now(),
       data: createInitialData(type)
     };
     saveEventState(state);
+    if (type === 'pixel') {
+      pxCam = { x: 40, y: 15, scale: 0.7 };
+    }
     updateGlobalBanner();
     renderEventStage();
   }
@@ -3325,19 +3368,29 @@
     var st = getEventState();
     var isCreator = checkIsCreator();
 
-    // Если ивент в режиме 'test', его видит ТОЛЬКО Создатель
     if (!st || (st.mode === 'test' && !isCreator)) {
       banner.style.setProperty('display', 'none', 'important');
       return;
     }
 
     var titles = {
-      pixel: '🎨 Ивент «Полотно Древа» активен! Поставьте свой пиксель',
-      infection: '☣️ ТРЕВОГА: Заражение Ствола! Нужна помощь в очистке ветвей',
-      core: '⚡ Ивент «Энергия Ствола» запущен! Зарядите ядро Древа'
+      pixel: '🎨 Ивент «Гигантское Полотно 128×128» активен! Поставьте свой пиксель',
+      territory: '🗺️ Ивент «Захват Секторов» запущен! Займите территорию на карте',
+      loot: '🎲 Ивент «Сокровищница Древа» открыт! Испытайте удачу'
     };
     banner.textContent = (st.mode === 'test' ? '[ТЕСТ] ' : '') + (titles[st.type] || 'Активен ивент Древа!');
     banner.style.setProperty('display', 'flex', 'important');
+  }
+
+  function applyPxTransform() {
+    var canvas = document.getElementById('sai-px-canvas');
+    var zoomLbl = document.getElementById('px-zoom-lbl');
+    if (canvas) {
+      canvas.style.transform = 'translate(' + pxCam.x + 'px, ' + pxCam.y + 'px) scale(' + pxCam.scale + ')';
+    }
+    if (zoomLbl) {
+      zoomLbl.textContent = Math.round(pxCam.scale * 100) + '%';
+    }
   }
 
   function renderEventStage() {
@@ -3354,7 +3407,6 @@
       presetsBox.style.setProperty('display', isCreator ? 'flex' : 'none', 'important');
     }
 
-    // Если ивент запущен в режиме ТЕСТ, обычные игроки видят, что ивентов нет
     var visibleEvent = (st && (st.mode === 'live' || isCreator)) ? st : null;
 
     if (stopBtn) {
@@ -3372,10 +3424,10 @@
     }
 
     var modeBadge = visibleEvent.mode === 'test'
-      ? '<span style="background:#581c87; color:#f3e8ff; padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700;">🧪 ТЕСТОВЫЙ РЕЖИМ (ВИДЕН ТОЛЬКО ВАМ)</span>'
-      : '<span style="background:#065f46; color:#d1fae5; padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700;">🟢 ИВЕНТ ИДЁТ ДЛЯ ВСЕХ</span>';
+      ? '<span style="background:#581c87; color:#f3e8ff; padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700;">🧪 ТЕСТ (ВИДИТЕ ТОЛЬКО ВЫ)</span>'
+      : '<span style="background:#065f46; color:#d1fae5; padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700;">🟢 АКТИВЕН ДЛЯ ВСЕХ</span>';
 
-    // === 1. РЕНДЕР ПИКСЕЛЬ-БАТТЛА ===
+    // === 1. ГИГАНТСКОЕ БЕЛОЕ ПОЛОТНО 128x128 ===
     if (visibleEvent.type === 'pixel') {
       var uKey = user ? user.id : 'guest';
       var lastTs = (visibleEvent.data.cooldowns && visibleEvent.data.cooldowns[uKey]) || 0;
@@ -3384,9 +3436,9 @@
 
       var cdText = '';
       if (!user) {
-        cdText = '⚠️ Войдите в аккаунт, чтобы ставить пиксели на полотне';
+        cdText = '⚠️ Войдите в аккаунт, чтобы рисовать на полотне';
       } else if (isTest) {
-        cdText = '🧪 Тестовый режим: кулдаун 5 минут отключён, рисуйте свободно!';
+        cdText = '🧪 Тестовый режим: кулдаун отключён! Двигайте поле мышкой, приближайте и кликайте по пикселям.';
       } else if (leftMs > 0) {
         var mins = Math.floor(leftMs / 60000);
         var secs = Math.floor((leftMs % 60000) / 1000);
@@ -3402,73 +3454,121 @@
       var topPainters = Object.entries(visibleEvent.data.contributors || {})
         .sort(function(a, b) { return b[1] - a[1]; })
         .slice(0, 5)
-        .map(function(entry) { return entry[0] + ' (' + entry[1] + ' пкс.)'; })
+        .map(function(entry) { return entry[0] + ' (' + entry[1] + ')'; })
         .join(', ') || 'пока никого';
 
       stage.innerHTML =
         '<div class="sai-arena-box">' +
           '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
-            '<strong style="font-size:17px; color:#fff;">🎨 Полотно Древа (64×64)</strong>' +
+            '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">' +
+              '<strong style="font-size:17px; color:#fff;">🎨 Гигантское Полотно (128×128)</strong>' +
+              '<button type="button" class="sai-ev-btn" id="px-zoom-in">➕ Приблизить</button>' +
+              '<button type="button" class="sai-ev-btn" id="px-zoom-out">➖ Отдалить</button>' +
+              '<button type="button" class="sai-ev-btn" id="px-reset-cam">🎯 Сброс вида</button>' +
+              '<span id="px-zoom-lbl" style="font-size:11px; color:#9ca3af;">70%</span>' +
+            '</div>' +
             modeBadge +
           '</div>' +
-          '<div style="font-size:13px; color:#34d399; font-weight:600;" id="px-status-text">' + cdText + '</div>' +
-          '<div class="sai-px-wrap">' +
-            '<canvas id="sai-px-canvas" width="' + (PX_SIZE * PX_SCALE) + '" height="' + (PX_SIZE * PX_SCALE) + '"></canvas>' +
-            '<div class="sai-palette">' + paletteHtml + '</div>' +
+          '<div style="font-size:12.5px; color:#34d399; font-weight:600;" id="px-status-text">' + cdText + '</div>' +
+          '<div class="sai-px-viewport" id="sai-px-viewport">' +
+            '<canvas id="sai-px-canvas" width="' + (PX_SIZE * PX_CELL) + '" height="' + (PX_SIZE * PX_CELL) + '"></canvas>' +
           '</div>' +
+          '<div class="sai-palette">' + paletteHtml + '</div>' +
           '<div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; font-size:12px; color:#9ca3af; border-top:1px solid #1f2430; padding-top:10px;">' +
-            '<span>Всего поставлено пикселей: <strong style="color:#fff;">' + (visibleEvent.data.totalPlaced || 0) + '</strong></span>' +
-            '<span>Художники: <strong style="color:#e5e7eb;">' + topPainters + '</strong></span>' +
+            '<span>Поставлено пикселей: <strong style="color:#fff;">' + (visibleEvent.data.totalPlaced || 0) + '</strong> из 16 384</span>' +
+            '<span>Топ художников: <strong style="color:#e5e7eb;">' + topPainters + '</strong></span>' +
           '</div>' +
         '</div>';
 
-      // Отрисовка сетки пикселей на canvas
       var canvas = document.getElementById('sai-px-canvas');
-      if (canvas) {
+      var vp = document.getElementById('sai-px-viewport');
+      if (canvas && vp) {
         var ctx = canvas.getContext('2d');
         var grid = visibleEvent.data.grid || [];
         for (var y = 0; y < PX_SIZE; y++) {
           for (var x = 0; x < PX_SIZE; x++) {
-            ctx.fillStyle = grid[y * PX_SIZE + x] || '#161922';
-            ctx.fillRect(x * PX_SCALE, y * PX_SCALE, PX_SCALE, PX_SCALE);
+            ctx.fillStyle = grid[y * PX_SIZE + x] || '#ffffff';
+            ctx.fillRect(x * PX_CELL, y * PX_CELL, PX_CELL, PX_CELL);
           }
         }
-        // Тонкая сетка
-        ctx.strokeStyle = 'rgba(255,255,255,0.04)';
-        ctx.lineWidth = 1;
+        // Едва заметная сетка на белом фоне
+        ctx.strokeStyle = 'rgba(0,0,0,0.06)';
+        ctx.lineWidth = 0.5;
         for (var i = 0; i <= PX_SIZE; i++) {
-          ctx.beginPath(); ctx.moveTo(i * PX_SCALE, 0); ctx.lineTo(i * PX_SCALE, PX_SIZE * PX_SCALE); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(0, i * PX_SCALE); ctx.lineTo(PX_SIZE * PX_SCALE, i * PX_SCALE); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(i * PX_CELL, 0); ctx.lineTo(i * PX_CELL, PX_SIZE * PX_CELL); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, i * PX_CELL); ctx.lineTo(PX_SIZE * PX_CELL, i * PX_CELL); ctx.stroke();
         }
 
-        canvas.onclick = function(e) {
-          var curSt = getEventState();
-          if (!curSt || curSt.type !== 'pixel') return;
-          if (!user) {
-            alert('Сначала войдите в аккаунт, чтобы ставить пиксели!');
-            return;
-          }
-          var isTst = curSt.mode === 'test';
-          var last = (curSt.data.cooldowns && curSt.data.cooldowns[user.id]) || 0;
-          if (!isTst && Date.now() < last + COOLDOWN_MS) {
-            return;
-          }
+        applyPxTransform();
 
-          var rect = canvas.getBoundingClientRect();
-          var scaleX = canvas.width / rect.width;
-          var scaleY = canvas.height / rect.height;
-          var px = Math.floor(((e.clientX - rect.left) * scaleX) / PX_SCALE);
-          var py = Math.floor(((e.clientY - rect.top) * scaleY) / PX_SCALE);
+        document.getElementById('px-zoom-in').onclick = function() {
+          pxCam.scale = Math.min(3.5, pxCam.scale * 1.25);
+          applyPxTransform();
+        };
+        document.getElementById('px-zoom-out').onclick = function() {
+          pxCam.scale = Math.max(0.35, pxCam.scale * 0.8);
+          applyPxTransform();
+        };
+        document.getElementById('px-reset-cam').onclick = function() {
+          pxCam = { x: 40, y: 15, scale: 0.7 };
+          applyPxTransform();
+        };
 
-          if (px >= 0 && px < PX_SIZE && py >= 0 && py < PX_SIZE) {
-            curSt.data.grid[py * PX_SIZE + px] = selectedColor;
-            curSt.data.totalPlaced = (curSt.data.totalPlaced || 0) + 1;
-            curSt.data.cooldowns = curSt.data.cooldowns || {};
-            curSt.data.cooldowns[user.id] = Date.now();
-            curSt.data.contributors = curSt.data.contributors || {};
-            curSt.data.contributors[user.username] = (curSt.data.contributors[user.username] || 0) + 1;
-            saveEventState(curSt);
-            renderEventStage();
+        vp.onwheel = function(e) {
+          e.preventDefault();
+          var factor = e.deltaY < 0 ? 1.15 : 0.85;
+          pxCam.scale = Math.min(3.5, Math.max(0.35, pxCam.scale * factor));
+          applyPxTransform();
+        };
+
+        vp.onpointerdown = function(e) {
+          pxDragging = true;
+          pxDragMoved = false;
+          pxStart.x = e.clientX - pxCam.x;
+          pxStart.y = e.clientY - pxCam.y;
+        };
+
+        window.onpointermove = function(e) {
+          if (!pxDragging) return;
+          var nx = e.clientX - pxStart.x;
+          var ny = e.clientY - pxStart.y;
+          if (Math.abs(nx - pxCam.x) > 4 || Math.abs(ny - pxCam.y) > 4) {
+            pxDragMoved = true;
+          }
+          pxCam.x = nx;
+          pxCam.y = ny;
+          applyPxTransform();
+        };
+
+        window.onpointerup = function(e) {
+          if (!pxDragging) return;
+          pxDragging = false;
+          // Если это был клик (а не перетаскивание карты) — ставим пиксель
+          if (!pxDragMoved && e.target === canvas) {
+            var curSt = getEventState();
+            if (!curSt || curSt.type !== 'pixel') return;
+            if (!user) {
+              alert('Сначала войдите в аккаунт, чтобы ставить пиксели!');
+              return;
+            }
+            var isTst = curSt.mode === 'test';
+            var last = (curSt.data.cooldowns && curSt.data.cooldowns[user.id]) || 0;
+            if (!isTst && Date.now() < last + COOLDOWN_MS) return;
+
+            var rect = canvas.getBoundingClientRect();
+            var px = Math.floor(((e.clientX - rect.left) / pxCam.scale) / PX_CELL);
+            var py = Math.floor(((e.clientY - rect.top) / pxCam.scale) / PX_CELL);
+
+            if (px >= 0 && px < PX_SIZE && py >= 0 && py < PX_SIZE) {
+              curSt.data.grid[py * PX_SIZE + px] = selectedColor;
+              curSt.data.totalPlaced = (curSt.data.totalPlaced || 0) + 1;
+              curSt.data.cooldowns = curSt.data.cooldowns || {};
+              curSt.data.cooldowns[user.id] = Date.now();
+              curSt.data.contributors = curSt.data.contributors || {};
+              curSt.data.contributors[user.username] = (curSt.data.contributors[user.username] || 0) + 1;
+              saveEventState(curSt);
+              renderEventStage();
+            }
           }
         };
       }
@@ -3482,128 +3582,137 @@
       });
     }
 
-    // === 2. РЕНДЕР ЗАРАЖЕНИЯ СТВОЛА ===
-    if (visibleEvent.type === 'infection') {
-      var d = visibleEvent.data;
-      var isDefeated = d.virusLevel >= 100;
-      var isVictory = d.virusLevel <= 0;
+    // === 2. ЗАХВАТ СЕКТОРОВ (КАРТА 10x10) ===
+    if (visibleEvent.type === 'territory') {
+      var td = visibleEvent.data;
+      var cells = td.cells || [];
+      var scoreMap = {};
+      cells.forEach(function(owner) {
+        if (owner) scoreMap[owner] = (scoreMap[owner] || 0) + 1;
+      });
 
-      var sectorsHtml = (d.sectors || []).map(function(sec, idx) {
-        var barColor = sec.infected ? '#ef4444' : '#10b981';
-        var btnHtml = '';
-        if (!isDefeated && !isVictory) {
-          if (user) {
-            btnHtml = '<button type="button" class="sai-ev-btn js-cure-sec" data-idx="' + idx + '" style="width:100%; background:' + (sec.infected ? '#7f1d1d' : '#142923') + ' !important;">' +
-              (sec.infected ? '💉 Очистить сектор (+25%)' : '🛡️ Укрепить защиту') +
-            '</button>';
-          } else {
-            btnHtml = '<button type="button" class="sai-ev-btn" disabled style="width:100%; opacity:0.5;">Войдите для защиты</button>';
-          }
-        }
-
-        return '<div class="sai-sector-card ' + (sec.infected ? 'infected' : '') + '">' +
-          '<div style="display:flex; justify-content:space-between; align-items:center;">' +
-            '<strong style="font-size:13px; color:#fff;">' + sec.name + '</strong>' +
-            '<span style="font-size:11px; font-weight:700; color:' + barColor + ';">' + (sec.infected ? '☣️ Заражён' : '✅ Чист') + '</span>' +
-          '</div>' +
-          '<div style="font-size:11.5px; color:#9ca3af;">Целостность: ' + sec.hp + '%</div>' +
-          '<div class="sai-hp-bar"><div class="sai-hp-fill" style="width:' + sec.hp + '%; background:' + barColor + ';"></div></div>' +
-          btnHtml +
-        '</div>';
-      }).join('');
-
-      var statusBanner = '';
-      if (isVictory) {
-        statusBanner = '<div style="background:rgba(16,185,129,0.18); border:1px solid #10b981; color:#6ee7b7; padding:12px; border-radius:10px; font-weight:700; text-align:center;">🎉 ПОБЕДА! Вирус полностью изгнан из Древа Sai!</div>';
-      } else if (isDefeated) {
-        statusBanner = '<div style="background:rgba(239,68,68,0.18); border:1px solid #ef4444; color:#fca5a5; padding:12px; border-radius:10px; font-weight:700; text-align:center;">💀 ЗАРАЖЕНИЕ ЗАХВАТИЛО СТВОЛ! Требуется перезапуск карантина.</div>';
+      var userPalette = ['#10b981', '#3b82f6', '#8b5cf6', '#f59e0b', '#ef4444', '#ec4899', '#06b6d4', '#84cc16'];
+      function getColorForName(name) {
+        var hash = 0;
+        for (var i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+        return userPalette[Math.abs(hash) % userPalette.length];
       }
 
-      var heroesText = Object.entries(d.heroes || {})
+      var gridHtml = cells.map(function(owner, idx) {
+        var bg = owner ? getColorForName(owner) : '#151821';
+        var label = owner ? owner.slice(0, 3).toUpperCase() : (idx + 1);
+        var title = owner ? ('Сектор #' + (idx + 1) + ' — владелец: ' + owner) : ('Сектор #' + (idx + 1) + ' — свободен');
+        return '<div class="sai-war-cell js-claim-cell" data-idx="' + idx + '" title="' + title + '" style="background:' + bg + ';">' + label + '</div>';
+      }).join('');
+
+      var leaderboard = Object.entries(scoreMap)
         .sort(function(a, b) { return b[1] - a[1]; })
-        .slice(0, 5)
-        .map(function(e) { return e[0] + ' (' + e[1] + ' очисток)'; })
-        .join(', ') || 'пока никого';
+        .map(function(e) { return e[0] + ': ' + e[1] + ' сект.'; })
+        .join(' • ') || 'Территории пока никем не заняты';
 
       stage.innerHTML =
         '<div class="sai-arena-box">' +
           '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
-            '<strong style="font-size:17px; color:#fff;">☣️ Заражение Ствола</strong>' +
+            '<strong style="font-size:17px; color:#fff;">🗺️ Захват Секторов (10×10)</strong>' +
             modeBadge +
           '</div>' +
-          statusBanner +
-          '<div>' +
-            '<div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:5px;">' +
-              '<span>Общий уровень вируса в Древе:</span>' +
-              '<strong style="color:#ef4444;">' + d.virusLevel + '% / 100%</strong>' +
-            '</div>' +
-            '<div class="sai-hp-bar" style="height:12px !important;"><div class="sai-hp-fill" style="width:' + d.virusLevel + '%; background:linear-gradient(90deg, #f59e0b, #ef4444);"></div></div>' +
-          '</div>' +
-          '<div class="sai-inf-grid">' + sectorsHtml + '</div>' +
-          '<div style="font-size:12px; color:#9ca3af; border-top:1px solid #1f2430; padding-top:10px;">' +
-            'Защитники Древа: <strong style="color:#e5e7eb;">' + heroesText + '</strong>' +
+          '<div style="font-size:12.5px; color:#9ca3af;">Нажимайте на любую клетку, чтобы захватить её под свой флаг. Кулдаун захвата: 10 сек (в тесте — без задержки).</div>' +
+          '<div class="sai-war-grid">' + gridHtml + '</div>' +
+          '<div style="font-size:12.5px; color:#e5e7eb; text-align:center; border-top:1px solid #1f2430; padding-top:10px;">' +
+            '🏆 Контроль территории: <strong>' + leaderboard + '</strong>' +
           '</div>' +
         '</div>';
 
-      document.querySelectorAll('.js-cure-sec').forEach(function(btn) {
-        btn.onclick = function() {
-          if (!user) return;
+      document.querySelectorAll('.js-claim-cell').forEach(function(cell) {
+        cell.onclick = function() {
+          if (!user) {
+            alert('Войдите в аккаунт, чтобы захватывать сектора!');
+            return;
+          }
           var curSt = getEventState();
-          if (!curSt || curSt.type !== 'infection') return;
-          var i = parseInt(btn.getAttribute('data-idx'), 10);
-          var sec = curSt.data.sectors[i];
-          if (!sec) return;
-
-          sec.hp = Math.min(100, sec.hp + 25);
-          if (sec.hp >= 80) sec.infected = false;
-          curSt.data.virusLevel = Math.max(0, curSt.data.virusLevel - 6);
-          curSt.data.heroes = curSt.data.heroes || {};
-          curSt.data.heroes[user.username] = (curSt.data.heroes[user.username] || 0) + 1;
+          if (!curSt || curSt.type !== 'territory') return;
+          var isTst = curSt.mode === 'test';
+          var last = (curSt.data.cooldowns && curSt.data.cooldowns[user.id]) || 0;
+          if (!isTst && Date.now() - last < 10000) {
+            alert('Подождите 10 секунд перед следующим захватом!');
+            return;
+          }
+          var idx = parseInt(cell.getAttribute('data-idx'), 10);
+          curSt.data.cells[idx] = user.username;
+          curSt.data.cooldowns[user.id] = Date.now();
           saveEventState(curSt);
           renderEventStage();
         };
       });
     }
 
-    // === 3. РЕНДЕР ЭНЕРГИИ СТВОЛА (ОБЩИЙ СБОР) ===
-    if (visibleEvent.type === 'core') {
-      var cd = visibleEvent.data;
-      var pct = Math.min(100, Math.round((cd.energy / cd.goal) * 100));
-      var topChargers = Object.entries(cd.contributors || {})
-        .sort(function(a, b) { return b[1] - a[1]; })
-        .slice(0, 5)
-        .map(function(e) { return e[0] + ' (' + e[1] + ' ед.)'; })
-        .join(', ') || 'пока никого';
+    // === 3. СОКРОВИЩНИЦА ДРЕВА (ДРОП АРТЕФАКТОВ И ТИТУЛОВ) ===
+    if (visibleEvent.type === 'loot') {
+      var ld = visibleEvent.data;
+      var LOOT_POOL = [
+        { name: 'Щепка Старого Дуба', rarity: 'Обычный', color: '#9ca3af', chance: 40 },
+        { name: 'Свиток Нейтралитета', rarity: 'Необычный', color: '#34d399', chance: 30 },
+        { name: 'Печать Центрального Ствола', rarity: 'Редкий', color: '#60a5fa', chance: 18 },
+        { name: 'Осколок Ветви Sai', rarity: 'Эпический', color: '#c084fc', chance: 9 },
+        { name: 'Корона Хранителя Корней', rarity: 'Мифический', color: '#fbbf24', chance: 3 }
+      ];
+
+      var dropsHtml = (ld.drops || []).slice(0, 8).map(function(dr) {
+        return '<div style="display:flex; justify-content:space-between; padding:6px 10px; background:#141720; border-radius:6px; font-size:12px;">' +
+          '<span><strong>' + dr.user + '</strong> получил: <span style="color:' + dr.color + '; font-weight:700;">' + dr.item + '</span></span>' +
+          '<span style="color:#6b7280;">' + dr.time + '</span>' +
+        '</div>';
+      }).join('') || '<div style="color:#6b7280; font-size:12px;">Тайник пока никто не открывал</div>';
 
       stage.innerHTML =
-        '<div class="sai-arena-box" style="align-items:center; text-align:center;">' +
-          '<div style="width:100%; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
-            '<strong style="font-size:17px; color:#fff;">⚡ Энергия Ствола</strong>' +
+        '<div class="sai-arena-box">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
+            '<strong style="font-size:17px; color:#fff;">🎲 Сокровищница Древа</strong>' +
             modeBadge +
           '</div>' +
-          '<div style="font-size:48px; margin:8px 0;">🌳⚡</div>' +
-          '<div style="font-size:22px; font-weight:800; color:#34d399;">' + cd.energy + ' / ' + cd.goal + ' ед. (' + pct + '%)</div>' +
-          '<div class="sai-hp-bar" style="max-width:480px; height:14px !important;"><div class="sai-hp-fill" style="width:' + pct + '%; background:linear-gradient(90deg, #10b981, #3b82f6);"></div></div>' +
-          (pct >= 100
-            ? '<div style="color:#6ee7b7; font-weight:700; font-size:15px;">🎉 Ядро Древа полностью заряжено!</div>'
-            : (user
-                ? '<button type="button" id="core-charge-btn" class="sai-ev-btn launch" style="padding:12px 24px !important; font-size:14px !important;">⚡ Влить энергию (+10 ед.)</button>'
-                : '<button type="button" class="sai-ev-btn" disabled style="opacity:0.5;">Войдите, чтобы заряжать ядро</button>')
-          ) +
-          '<div style="width:100%; font-size:12px; color:#9ca3af; border-top:1px solid #1f2430; padding-top:10px;">' +
-            'Лидеры заряда: <strong style="color:#e5e7eb;">' + topChargers + '</strong>' +
+          '<div class="sai-drop-card">' +
+            '<div style="font-size:44px; margin-bottom:8px;">🧰</div>' +
+            '<div style="font-size:14px; color:#d1d5db; margin-bottom:14px;">Испытайте удачу и выбейте редкий артефакт Древа в общую ленту находок!</div>' +
+            (user
+              ? '<button type="button" id="loot-open-btn" class="sai-ev-btn launch" style="padding:10px 22px !important; font-size:13.5px !important;">🎲 Открыть тайник</button>'
+              : '<button type="button" class="sai-ev-btn" disabled style="opacity:0.5;">Войдите, чтобы открыть тайник</button>'
+            ) +
+          '</div>' +
+          '<div style="display:flex; flex-direction:column; gap:6px;">' +
+            '<strong style="font-size:13px; color:#9ca3af;">Последние находки игроков:</strong>' +
+            dropsHtml +
           '</div>' +
         '</div>';
 
-      var chargeBtn = document.getElementById('core-charge-btn');
-      if (chargeBtn) {
-        chargeBtn.onclick = function() {
+      var openLootBtn = document.getElementById('loot-open-btn');
+      if (openLootBtn) {
+        openLootBtn.onclick = function() {
           if (!user) return;
           var curSt = getEventState();
-          if (!curSt || curSt.type !== 'core') return;
-          curSt.data.energy = Math.min(curSt.data.goal, (curSt.data.energy || 0) + 10);
-          curSt.data.contributors = curSt.data.contributors || {};
-          curSt.data.contributors[user.username] = (curSt.data.contributors[user.username] || 0) + 10;
+          if (!curSt || curSt.type !== 'loot') return;
+          var isTst = curSt.mode === 'test';
+          var last = (curSt.data.cooldowns && curSt.data.cooldowns[user.id]) || 0;
+          if (!isTst && Date.now() - last < 60000) {
+            alert('Следующая попытка будет доступна через 1 минуту!');
+            return;
+          }
+
+          var roll = Math.random() * 100;
+          var acc = 0;
+          var won = LOOT_POOL[0];
+          for (var i = 0; i < LOOT_POOL.length; i++) {
+            acc += LOOT_POOL[i].chance;
+            if (roll <= acc) { won = LOOT_POOL[i]; break; }
+          }
+
+          curSt.data.drops = curSt.data.drops || [];
+          curSt.data.drops.unshift({
+            user: user.username,
+            item: won.name + ' [' + won.rarity + ']',
+            color: won.color,
+            time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+          });
+          curSt.data.cooldowns[user.id] = Date.now();
           saveEventState(curSt);
           renderEventStage();
         };
@@ -3611,43 +3720,25 @@
     }
   }
 
-  // Фоновый тик для Заражения и таймера кулдауна в Пиксель-баттле
   function startEventTicker() {
     if (tickerInterval) clearInterval(tickerInterval);
     tickerInterval = setInterval(function() {
       var st = getEventState();
-      if (!st) return;
-
+      if (!st || st.type !== 'pixel') return;
       var overlay = document.getElementById('sai-events-overlay');
-      var isOpen = overlay && overlay.classList.contains('open');
+      if (!overlay || !overlay.classList.contains('open')) return;
 
-      if (st.type === 'infection' && st.data.virusLevel > 0 && st.data.virusLevel < 100) {
-        // Каждые 12 секунд вирус слегка распространяется на случайный сектор
-        if (!st.lastTick || Date.now() - st.lastTick >= 12000) {
-          st.lastTick = Date.now();
-          var idx = Math.floor(Math.random() * st.data.sectors.length);
-          var sec = st.data.sectors[idx];
-          sec.hp = Math.max(0, sec.hp - 12);
-          if (sec.hp < 75) sec.infected = true;
-          st.data.virusLevel = Math.min(100, st.data.virusLevel + 4);
-          saveEventState(st);
-          if (isOpen) renderEventStage();
-        }
-      }
-
-      if (st.type === 'pixel' && isOpen) {
-        var user = getActiveUser();
-        var statusEl = document.getElementById('px-status-text');
-        if (user && statusEl && st.mode !== 'test') {
-          var lastTs = (st.data.cooldowns && st.data.cooldowns[user.id]) || 0;
-          var leftMs = Math.max(0, (lastTs + COOLDOWN_MS) - Date.now());
-          if (leftMs > 0) {
-            var mins = Math.floor(leftMs / 60000);
-            var secs = Math.floor((leftMs % 60000) / 1000);
-            statusEl.textContent = '⏳ Следующий пиксель через: ' + mins + ' мин ' + (secs < 10 ? '0' : '') + secs + ' сек';
-          } else {
-            statusEl.textContent = '✅ Вы можете поставить 1 пиксель прямо сейчас!';
-          }
+      var user = getActiveUser();
+      var statusEl = document.getElementById('px-status-text');
+      if (user && statusEl && st.mode !== 'test') {
+        var lastTs = (st.data.cooldowns && st.data.cooldowns[user.id]) || 0;
+        var leftMs = Math.max(0, (lastTs + COOLDOWN_MS) - Date.now());
+        if (leftMs > 0) {
+          var mins = Math.floor(leftMs / 60000);
+          var secs = Math.floor((leftMs % 60000) / 1000);
+          statusEl.textContent = '⏳ Следующий пиксель через: ' + mins + ' мин ' + (secs < 10 ? '0' : '') + secs + ' сек';
+        } else {
+          statusEl.textContent = '✅ Вы можете поставить 1 пиксель прямо сейчас!';
         }
       }
     }, 1000);
@@ -3672,13 +3763,7 @@
 
     var overlay = document.getElementById('sai-events-overlay');
     function openEventsWindow() {
-      var drawer = document.getElementById('profile-drawer');
-      if (drawer) drawer.classList.remove('open');
-      var treeOv = document.getElementById('sai-tree-overlay');
-      if (treeOv) treeOv.classList.remove('open');
-      var statsOv = document.getElementById('sai-stats-overlay');
-      if (statsOv) statsOv.classList.remove('open');
-
+      closeAllOverlays();
       renderEventStage();
       if (overlay) overlay.classList.add('open');
     }
@@ -3689,6 +3774,7 @@
   }
 
   function initEventsModule() {
+    setupGlobalWindowSwitcher();
     injectEventsButton();
     updateGlobalBanner();
     startEventTicker();
