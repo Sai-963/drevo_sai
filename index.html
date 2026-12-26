@@ -3806,5 +3806,784 @@
   }
 })();
 </script>
+<!-- === МОДУЛЬ: СОКРОВИЩНИЦА С УЗОРАМИ + ПЕРЕРАБОТАННЫЕ ЧАТЫ (ФОТО, КЛИК ПО НИКУ, ПРОФИЛИ) === -->
+<style>
+  /* Скрытие нижнего баннера ивентов (теперь статус только внутри вкладки Ивенты) */
+  #sai-infection-banner {
+    display: none !important;
+  }
+
+  /* === УЗОРЫ / СТИЛИ ДЛЯ ПРОФИЛЕЙ И НИКОВ === */
+  .sai-pattern-badge {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    padding: 2px 8px !important;
+    border-radius: 6px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+  }
+  .pat-bark {
+    background: repeating-linear-gradient(45deg, #27272a, #27272a 5px, #3f3f46 5px, #3f3f46 10px) !important;
+    color: #e4e4e7 !important;
+    border: 1px solid #52525b !important;
+  }
+  .pat-emerald {
+    background: radial-gradient(circle at top left, #065f46, #022c22) !important;
+    color: #6ee7b7 !important;
+    border: 1px solid #10b981 !important;
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.35) !important;
+  }
+  .pat-runes {
+    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #1e1b4b 100%) !important;
+    color: #a5b4fc !important;
+    border: 1px solid #6366f1 !important;
+    box-shadow: 0 0 10px rgba(99, 102, 241, 0.4) !important;
+  }
+  .pat-royal {
+    background: linear-gradient(90deg, #451a03, #78350f, #b45309, #78350f, #451a03) !important;
+    color: #fde68a !important;
+    border: 1px solid #f59e0b !important;
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.5) !important;
+  }
+  .pat-void {
+    background: linear-gradient(135deg, #09090b, #2e1065, #581c87, #09090b) !important;
+    color: #f3e8ff !important;
+    border: 1px solid #c084fc !important;
+    box-shadow: 0 0 14px rgba(192, 132, 252, 0.65) !important;
+  }
+
+  /* === УЛУЧШЕННЫЕ ЧАТЫ (ОКНО НА ВЕСЬ ЭКРАН) === */
+  .sai-chat-overlay {
+    position: fixed !important;
+    top: 64px !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    background: #07080b !important;
+    z-index: 2147483643 !important;
+    display: none !important;
+    flex-direction: row !important;
+    font-family: system-ui, -apple-system, sans-serif !important;
+    color: #e5e7eb !important;
+  }
+  .sai-chat-overlay.open {
+    display: flex !important;
+  }
+
+  .sai-chat-sidebar {
+    width: 250px !important;
+    background: #0c0e13 !important;
+    border-right: 1px solid #1f232d !important;
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 14px 10px !important;
+    gap: 6px !important;
+    flex-shrink: 0 !important;
+  }
+  .sai-ch-room-btn {
+    width: 100% !important;
+    text-align: left !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: #9ca3af !important;
+    padding: 9px 12px !important;
+    border-radius: 8px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    transition: 0.15s !important;
+  }
+  .sai-ch-room-btn:hover { background: #151922 !important; color: #fff !important; }
+  .sai-ch-room-btn.active {
+    background: #1a202c !important;
+    border-color: #374151 !important;
+    color: #fff !important;
+  }
+
+  .sai-chat-main {
+    flex: 1 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .sai-chat-topbar {
+    padding: 12px 18px !important;
+    background: #0b0d12 !important;
+    border-bottom: 1px solid #1f232d !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+  }
+
+  .sai-chat-feed {
+    flex: 1 !important;
+    overflow-y: auto !important;
+    padding: 16px 20px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+
+  .sai-msg-row {
+    display: flex !important;
+    gap: 11px !important;
+    align-items: flex-start !important;
+    padding: 8px 12px !important;
+    border-radius: 10px !important;
+    background: rgba(255,255,255,0.02) !important;
+    border: 1px solid rgba(255,255,255,0.04) !important;
+    transition: 0.15s !important;
+  }
+  .sai-msg-row:hover {
+    background: rgba(255,255,255,0.04) !important;
+  }
+  .sai-msg-ava {
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 50% !important;
+    object-fit: cover !important;
+    cursor: pointer !important;
+    flex-shrink: 0 !important;
+    border: 1.5px solid #374151 !important;
+  }
+  .sai-msg-nick {
+    font-weight: 700 !important;
+    font-size: 13.5px !important;
+    color: #fff !important;
+    cursor: pointer !important;
+    text-decoration: none !important;
+  }
+  .sai-msg-nick:hover {
+    text-decoration: underline !important;
+    color: #60a5fa !important;
+  }
+  .sai-msg-img {
+    max-width: 320px !important;
+    max-height: 260px !important;
+    border-radius: 8px !important;
+    margin-top: 6px !important;
+    border: 1px solid #2d3340 !important;
+    cursor: zoom-in !important;
+    display: block !important;
+  }
+
+  .sai-chat-composer {
+    padding: 12px 16px !important;
+    background: #0b0d12 !important;
+    border-top: 1px solid #1f232d !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+  .sai-composer-row {
+    display: flex !important;
+    gap: 8px !important;
+    align-items: center !important;
+  }
+
+  /* Модалка просмотра профиля игрока при клике по нику */
+  .sai-user-card-modal {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    width: 340px !important;
+    max-width: 92vw !important;
+    background: #111319 !important;
+    border: 1px solid #374151 !important;
+    border-radius: 14px !important;
+    padding: 20px !important;
+    z-index: 2147483647 !important;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.95) !important;
+    display: none !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    color: #fff !important;
+    font-family: system-ui, sans-serif !important;
+  }
+  .sai-user-card-modal.open {
+    display: flex !important;
+  }
+
+  @media (max-width: 680px) {
+    .sai-chat-overlay { flex-direction: column !important; }
+    .sai-chat-sidebar {
+      width: 100% !important;
+      flex-direction: row !important;
+      overflow-x: auto !important;
+      border-right: none !important;
+      border-bottom: 1px solid #1f232d !important;
+      padding: 8px !important;
+    }
+    .sai-ch-room-btn { width: auto !important; white-space: nowrap !important; }
+  }
+</style>
+
+<!-- === ПОЛНОЭКРАННОЕ ОКНО УЛУЧШЕННЫХ ЧАТОВ === -->
+<div class="sai-chat-overlay" id="sai-chat-overlay">
+  <aside class="sai-chat-sidebar">
+    <div style="font-size:11px; text-transform:uppercase; color:#6b7280; font-weight:700; padding:4px 8px;">Каналы связи</div>
+    <div id="sai-chat-rooms-list" style="display:flex; flex-direction:column; gap:4px;"></div>
+  </aside>
+
+  <main class="sai-chat-main">
+    <div class="sai-chat-topbar">
+      <div>
+        <strong style="font-size:15px; color:#fff;" id="sai-active-room-title">🌐 Общий чат</strong>
+        <div style="font-size:11.5px; color:#9ca3af;" id="sai-active-room-sub">Нажмите на ник или аватарку игрока, чтобы открыть его профиль</div>
+      </div>
+      <button type="button" id="sai-close-chat-btn" style="background:#261414; border:1px solid #5c2424; color:#fca5a5; padding:6px 12px; border-radius:8px; cursor:pointer; font-weight:600; font-size:12px;">✕ Закрыть</button>
+    </div>
+
+    <div class="sai-chat-feed" id="sai-chat-feed"></div>
+
+    <div class="sai-chat-composer" id="sai-chat-composer">
+      <!-- Предпросмотр прикреплённого фото -->
+      <div id="sai-img-preview-bar" style="display:none; align-items:center; gap:10px; background:#141822; padding:6px 10px; border-radius:8px; font-size:12px;">
+        <img id="sai-img-preview-thumb" src="" style="height:40px; border-radius:4px;">
+        <span style="flex:1; color:#93c5fd;">Фото прикреплено к сообщению</span>
+        <button type="button" id="sai-clear-img-btn" style="background:none; border:none; color:#f87171; cursor:pointer; font-weight:700;">✕ Убрать</button>
+      </div>
+
+      <div class="sai-composer-row">
+        <label title="Прикрепить фото с устройства" style="background:#161a24; border:1px solid #2e3444; color:#e5e7eb; padding:8px 11px; border-radius:8px; cursor:pointer; font-size:14px; flex-shrink:0;">
+          📷
+          <input type="file" id="sai-chat-file-inp" accept="image/*" style="display:none;">
+        </label>
+        <input type="text" id="sai-chat-text-inp" placeholder="Написать сообщение (или вставьте ссылку на картинку)..." style="flex:1; background:#11141c; border:1px solid #2a303f; color:#fff; padding:9px 12px; border-radius:8px; font-size:13px;">
+        <button type="button" id="sai-chat-send-btn" style="background:#10b981; border:none; color:#03150e; padding:9px 16px; border-radius:8px; font-weight:700; cursor:pointer; font-size:13px;">Отправить</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- === КАРТОЧКА ПРОФИЛЯ ИГРОКА ПРИ КЛИКЕ ПО НИКУ В ЧАТЕ === -->
+<div class="sai-user-card-modal" id="sai-user-card-modal">
+  <div style="display:flex; justify-content:space-between; align-items:center;">
+    <span style="font-size:11px; text-transform:uppercase; color:#9ca3af; font-weight:700;">Профиль участника</span>
+    <button type="button" id="uc-close-btn" style="background:none; border:none; color:#9ca3af; font-size:18px; cursor:pointer;">✕</button>
+  </div>
+  <div id="uc-body"></div>
+</div>
+
+<script>
+(function() {
+  var CREATOR_EMAIL = 'sai963369skorpun@gmail.com';
+  var DEFAULT_AVA = 'https://sai-963.github.io/drevo_sai/base.jpg';
+
+  // Каталог узоров, которые падают из Сокровищницы Древа и надеваются на аккаунт
+  var PATTERNS_CATALOG = [
+    { id: 'pat-bark', name: 'Узор Коры Древа', rarity: 'Обычный', css: 'pat-bark', chance: 40, color: '#a1a1aa' },
+    { id: 'pat-emerald', name: 'Изумрудный Лист', rarity: 'Необычный', css: 'pat-emerald', chance: 28, color: '#34d399' },
+    { id: 'pat-runes', name: 'Руны Ветвей', rarity: 'Редкий', css: 'pat-runes', chance: 18, color: '#818cf8' },
+    { id: 'pat-royal', name: 'Золото Ствола', rarity: 'Эпический', css: 'pat-royal', chance: 10, color: '#fbbf24' },
+    { id: 'pat-void', name: 'Тень Корней (Миф)', rarity: 'Мифический', css: 'pat-void', chance: 4, color: '#c084fc' }
+  ];
+
+  var activeChatRoom = 'general';
+  var pendingImageBase64 = '';
+
+  function checkIsCreator() {
+    try {
+      var session = JSON.parse(localStorage.getItem('sai_active_session') || 'null');
+      if (!session) return false;
+      var accounts = JSON.parse(localStorage.getItem('sai_accounts') || '{}');
+      var u = accounts[session.id];
+      return !!(u && u.discordVerifiedEmail && u.discordVerifiedEmail.toLowerCase() === CREATOR_EMAIL.toLowerCase());
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function getActiveUser() {
+    try {
+      var session = JSON.parse(localStorage.getItem('sai_active_session') || 'null');
+      if (!session) return null;
+      var accounts = JSON.parse(localStorage.getItem('sai_accounts') || '{}');
+      return accounts[session.id] || null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // === СИСТЕМА КЛЮЧЕЙ ДРЕВА (ВАЛЮТА ДЛЯ ОТКРЫТИЯ СУНДУКОВ) И КОЛЛЕКЦИЯ УЗОРОВ ===
+  // Игроки получают +1 Ключ Древа за каждые 3 сообщения в чате, а также при ежедневном входе
+  function getUserVault(userId) {
+    var raw = localStorage.getItem('sai_vault_' + userId);
+    if (raw) {
+      try { return JSON.parse(raw); } catch (e) {}
+    }
+    var initVault = { keys: 2, ownedPatterns: [], equippedPattern: '' };
+    localStorage.setItem('sai_vault_' + userId, JSON.stringify(initVault));
+    return initVault;
+  }
+
+  function saveUserVault(userId, vault) {
+    localStorage.setItem('sai_vault_' + userId, JSON.stringify(vault));
+  }
+
+  function getEquippedPatternObj(userId) {
+    if (!userId) return null;
+    var v = getUserVault(userId);
+    if (!v.equippedPattern) return null;
+    return PATTERNS_CATALOG.find(function(p) { return p.id === v.equippedPattern; }) || null;
+  }
+
+  // Убираем нижний всплывающий баннер ивентов полностью
+  function hideGlobalEventBanner() {
+    var banner = document.getElementById('sai-infection-banner');
+    if (banner) {
+      banner.style.setProperty('display', 'none', 'important');
+    }
+  }
+
+  // === ПЕРЕОПРЕДЕЛЕНИЕ ВКЛАДКИ «СОКРОВИЩНИЦА ДРЕВА» (ОТКРЫТИЕ ЗА КЛЮЧИ + ВКЛ/ВЫКЛ УЗОРОВ) ===
+  function enhanceTreasureEvent() {
+    var stage = document.getElementById('sai-event-stage');
+    if (!stage) return;
+
+    var st = null;
+    try { st = JSON.parse(localStorage.getItem('sai_active_event_v3') || 'null'); } catch (e) {}
+    var isCreator = checkIsCreator();
+    if (!st || st.type !== 'loot' || (st.mode === 'test' && !isCreator)) return;
+
+    var user = getActiveUser();
+    var vault = user ? getUserVault(user.id) : { keys: 0, ownedPatterns: [], equippedPattern: '' };
+
+    var ownedHtml = '';
+    if (user) {
+      ownedHtml = '<div style="margin-top:14px; padding-top:14px; border-top:1px solid #1f2430; text-align:left;">' +
+        '<div style="font-size:13px; font-weight:700; color:#e5e7eb; margin-bottom:8px;">🎨 Ваши узоры (нажмите, чтобы надеть или снять с аккаунта):</div>' +
+        (vault.ownedPatterns.length === 0
+          ? '<div style="font-size:12px; color:#6b7280;">У вас пока нет выбитых узоров. Откройте сундук за Ключ Древа!</div>'
+          : '<div style="display:flex; flex-wrap:wrap; gap:8px;">' +
+              vault.ownedPatterns.map(function(patId) {
+                var p = PATTERNS_CATALOG.find(function(x) { return x.id === patId; });
+                if (!p) return '';
+                var isEq = vault.equippedPattern === p.id;
+                return '<button type="button" class="js-toggle-pat sai-pattern-badge ' + p.css + '" data-pat="' + p.id + '" style="cursor:pointer; padding:6px 12px !important; font-size:12px !important; opacity:' + (isEq ? '1' : '0.65') + ';">' +
+                  (isEq ? '✔ Надет: ' : '○ ') + p.name +
+                '</button>';
+              }).join('') +
+            '</div>'
+        ) +
+      '</div>';
+    }
+
+    var dropsHtml = ((st.data && st.data.drops) || []).slice(0, 8).map(function(dr) {
+      return '<div style="display:flex; justify-content:space-between; padding:6px 10px; background:#141720; border-radius:6px; font-size:12px;">' +
+        '<span><strong>' + dr.user + '</strong> выбил: <span style="color:' + dr.color + '; font-weight:700;">' + dr.item + '</span></span>' +
+        '<span style="color:#6b7280;">' + dr.time + '</span>' +
+      '</div>';
+    }).join('') || '<div style="color:#6b7280; font-size:12px;">Тайник пока никто не открывал</div>';
+
+    var modeBadge = st.mode === 'test'
+      ? '<span style="background:#581c87; color:#f3e8ff; padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700;">🧪 ТЕСТ (ВИДИТЕ ТОЛЬКО ВЫ)</span>'
+      : '<span style="background:#065f46; color:#d1fae5; padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700;">🟢 АКТИВЕН ДЛЯ ВСЕХ</span>';
+
+    stage.innerHTML =
+      '<div class="sai-arena-box">' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
+          '<strong style="font-size:17px; color:#fff;">🎲 Сокровищница Древа (Сундуки с узорами)</strong>' +
+          modeBadge +
+        '</div>' +
+        '<div class="sai-drop-card">' +
+          '<div style="font-size:44px; margin-bottom:6px;">🧰</div>' +
+          '<div style="font-size:13.5px; color:#d1d5db; margin-bottom:6px;">Открывайте сундуки за <strong>🗝️ Ключи Древа</strong> и собирайте уникальные узоры для оформления своего профиля и ника в чате!</div>' +
+          '<div style="font-size:12px; color:#fbbf24; margin-bottom:14px;">Ваши ключи: <strong>🗝️ ' + (st.mode === 'test' ? '∞ (Тест)' : vault.keys) + '</strong> • Ключи выдаются за общение в чатах (+1 ключ за каждые 3 сообщения)</div>' +
+          (user
+            ? '<button type="button" id="loot-chest-btn" class="sai-ev-btn launch" style="padding:10px 22px !important; font-size:13.5px !important;">🗝️ Открыть сундук (1 ключ)</button>'
+            : '<button type="button" class="sai-ev-btn" disabled style="opacity:0.5;">Войдите, чтобы открывать сундуки</button>'
+          ) +
+          ownedHtml +
+        '</div>' +
+        '<div style="display:flex; flex-direction:column; gap:6px;">' +
+          '<strong style="font-size:13px; color:#9ca3af;">Лента выбитых узоров:</strong>' +
+          dropsHtml +
+        '</div>' +
+      '</div>';
+
+    var openBtn = document.getElementById('loot-chest-btn');
+    if (openBtn && user) {
+      openBtn.onclick = function() {
+        var curSt = JSON.parse(localStorage.getItem('sai_active_event_v3') || 'null');
+        if (!curSt || curSt.type !== 'loot') return;
+        var v = getUserVault(user.id);
+        if (curSt.mode !== 'test') {
+          if (v.keys <= 0) {
+            alert('У вас закончились 🗝️ Ключи Древа! Пишите сообщения в чатах, чтобы получить новые ключи.');
+            return;
+          }
+          v.keys -= 1;
+        }
+
+        var roll = Math.random() * 100;
+        var acc = 0;
+        var won = PATTERNS_CATALOG[0];
+        for (var i = 0; i < PATTERNS_CATALOG.length; i++) {
+          acc += PATTERNS_CATALOG[i].chance;
+          if (roll <= acc) { won = PATTERNS_CATALOG[i]; break; }
+        }
+
+        if (v.ownedPatterns.indexOf(won.id) === -1) {
+          v.ownedPatterns.push(won.id);
+        }
+        saveUserVault(user.id, v);
+
+        curSt.data.drops = curSt.data.drops || [];
+        curSt.data.drops.unshift({
+          user: user.username,
+          item: won.name + ' [' + won.rarity + ']',
+          color: won.color,
+          time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+        });
+        localStorage.setItem('sai_active_event_v3', JSON.stringify(curSt));
+        enhanceTreasureEvent();
+      };
+    }
+
+    document.querySelectorAll('.js-toggle-pat').forEach(function(btn) {
+      btn.onclick = function() {
+        if (!user) return;
+        var patId = btn.getAttribute('data-pat');
+        var v = getUserVault(user.id);
+        v.equippedPattern = (v.equippedPattern === patId) ? '' : patId;
+        saveUserVault(user.id, v);
+        enhanceTreasureEvent();
+      };
+    });
+  }
+
+  // === ПОЛНОЦЕННЫЕ ЧАТЫ С ФОТО, УЗОРАМИ И КЛИКОМ ПО НИКУ ===
+  function getUserAccessibleChannels(user) {
+    var channels = JSON.parse(localStorage.getItem('sai_channels') || '{}');
+    var isCr = checkIsCreator();
+    var list = [];
+
+    if (!user) {
+      list.push({ id: 'general', name: '🌐 Общий чат' });
+      return list;
+    }
+
+    var uTag = user.tag.toLowerCase();
+    var uName = user.username.toLowerCase();
+
+    var assigned = Object.keys(channels).filter(function(chId) {
+      if (isCr) return true;
+      var members = channels[chId].members || [];
+      return members.indexOf(uTag) !== -1 || members.indexOf(uName) !== -1 || members.indexOf(user.id) !== -1;
+    });
+
+    if (isCr || assigned.length === 0) {
+      list.push({ id: 'general', name: '🌐 Общий чат' });
+    }
+    assigned.forEach(function(chId) {
+      list.push({ id: chId, name: '🔒 ' + channels[chId].name });
+    });
+    return list;
+  }
+
+  function openUserProfileModal(targetNickOrId) {
+    var modal = document.getElementById('sai-user-card-modal');
+    var body = document.getElementById('uc-body');
+    if (!modal || !body) return;
+
+    var accounts = Object.values(JSON.parse(localStorage.getItem('sai_accounts') || '{}'));
+    var ranks = JSON.parse(localStorage.getItem('sai_user_ranks') || '{}');
+    var target = (targetNickOrId || '').toLowerCase();
+
+    var found = accounts.find(function(a) {
+      return a.id === targetNickOrId ||
+        a.username.toLowerCase() === target ||
+        a.tag.toLowerCase() === target;
+    });
+
+    if (!found) {
+      body.innerHTML = '<div style="color:#9ca3af; font-size:13px;">Профиль участника <strong>' + targetNickOrId + '</strong> не найден в базе.</div>';
+      modal.classList.add('open');
+      return;
+    }
+
+    var isCr = found.discordVerifiedEmail && found.discordVerifiedEmail.toLowerCase() === CREATOR_EMAIL.toLowerCase();
+    var rank = isCr ? '👑 Создатель Древа' : (ranks[found.tag.toLowerCase()] || ranks[found.username.toLowerCase()] || ranks[found.id] || 'Наблюдатель');
+    var pat = getEquippedPatternObj(found.id);
+    var vault = getUserVault(found.id);
+
+    // Проверяем, есть ли игрок в Древе
+    var graph = JSON.parse(localStorage.getItem('sai_tree_graph_v1') || '{"nodes":[]}');
+    var inTree = (graph.nodes || []).some(function(n) {
+      return n.nick.toLowerCase() === found.username.toLowerCase() || (isCr && n.isRoot);
+    });
+
+    var signedObj = JSON.parse(localStorage.getItem('sai_contracts_' + found.id) || '{}');
+    var signedCount = Object.keys(signedObj).length;
+
+    body.innerHTML =
+      '<div style="display:flex; align-items:center; gap:12px; padding:10px; border-radius:10px; background:#161922; border:1px solid #262b38;">' +
+        '<img src="' + (found.avatar || DEFAULT_AVA) + '" style="width:54px; height:54px; border-radius:50%; object-fit:cover; border:2px solid #4b5563;">' +
+        '<div>' +
+          '<div style="font-weight:800; font-size:16px; color:#fff;">' + found.username + '</div>' +
+          '<div style="font-size:12px; color:#9ca3af;">@' + found.tag + '</div>' +
+          '<div style="margin-top:4px; display:flex; flex-wrap:wrap; gap:4px;">' +
+            '<span style="background:rgba(99,102,241,0.2); color:#a5b4fc; padding:2px 7px; border-radius:5px; font-size:11px; font-weight:700;">' + rank + '</span>' +
+            (pat ? '<span class="sai-pattern-badge ' + pat.css + '">' + pat.name + '</span>' : '') +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; font-size:12px;">' +
+        '<div style="background:#151821; padding:8px 10px; border-radius:8px;"><span style="color:#6b7280;">В Древе:</span><br><strong>' + (inTree ? '🌳 Состоит' : 'Вне ветвей') + '</strong></div>' +
+        '<div style="background:#151821; padding:8px 10px; border-radius:8px;"><span style="color:#6b7280;">Договоры:</span><br><strong>📜 Подписано: ' + signedCount + '</strong></div>' +
+        '<div style="background:#151821; padding:8px 10px; border-radius:8px;"><span style="color:#6b7280;">Узоров собрано:</span><br><strong>🎨 ' + vault.ownedPatterns.length + ' из ' + PATTERNS_CATALOG.length + '</strong></div>' +
+        '<div style="background:#151821; padding:8px 10px; border-radius:8px;"><span style="color:#6b7280;">На сайте с:</span><br><strong>' + (found.createdAt || '—') + '</strong></div>' +
+      '</div>';
+
+    modal.classList.add('open');
+  }
+
+  function renderModernChats() {
+    var roomsListEl = document.getElementById('sai-chat-rooms-list');
+    var feedEl = document.getElementById('sai-chat-feed');
+    var titleEl = document.getElementById('sai-active-room-title');
+    var composerEl = document.getElementById('sai-chat-composer');
+    if (!roomsListEl || !feedEl) return;
+
+    var user = getActiveUser();
+    var rooms = getUserAccessibleChannels(user);
+    if (!rooms.some(function(r) { return r.id === activeChatRoom; })) {
+      activeChatRoom = rooms[0].id;
+    }
+
+    roomsListEl.innerHTML = rooms.map(function(r) {
+      var msgsCount = JSON.parse(localStorage.getItem('sai_chat_' + r.id) || '[]').length;
+      return '<button type="button" class="sai-ch-room-btn ' + (r.id === activeChatRoom ? 'active' : '') + '" data-room="' + r.id + '">' +
+        '<span>' + r.name + '</span>' +
+        '<span style="font-size:11px; color:#6b7280;">' + msgsCount + '</span>' +
+      '</button>';
+    }).join('');
+
+    var curRoomObj = rooms.find(function(r) { return r.id === activeChatRoom; });
+    if (titleEl && curRoomObj) titleEl.textContent = curRoomObj.name;
+
+    document.querySelectorAll('.sai-ch-room-btn').forEach(function(btn) {
+      btn.onclick = function() {
+        activeChatRoom = btn.getAttribute('data-room');
+        renderModernChats();
+      };
+    });
+
+    var msgs = JSON.parse(localStorage.getItem('sai_chat_' + activeChatRoom) || '[]');
+    if (msgs.length === 0) {
+      feedEl.innerHTML = '<div style="text-align:center; color:#6b7280; margin-top:40px; font-size:13px;">В этом канале пока тихо. Напишите первым или отправьте скриншот!</div>';
+    } else {
+      feedEl.innerHTML = msgs.map(function(m) {
+        var pat = m.authorId ? getEquippedPatternObj(m.authorId) : null;
+        var patBadge = pat ? '<span class="sai-pattern-badge ' + pat.css + '">' + pat.name + '</span>' : '';
+        var imgHtml = m.image ? '<img src="' + m.image + '" class="sai-msg-img" onclick="window.open(this.src, '_blank')" alt="Фото">' : '';
+
+        return '<div class="sai-msg-row">' +
+          '<img src="' + (m.avatar || DEFAULT_AVA) + '" class="sai-msg-ava js-open-user" data-user="' + (m.authorId || m.author) + '" alt="">' +
+          '<div style="flex:1; min-width:0;">' +
+            '<div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:3px;">' +
+              '<span class="sai-msg-nick js-open-user" data-user="' + (m.authorId || m.author) + '">' + m.author + '</span>' +
+              (m.rank ? '<span style="font-size:10.5px; color:#93c5fd; background:rgba(59,130,246,0.15); padding:1px 6px; border-radius:4px; font-weight:600;">' + m.rank + '</span>' : '') +
+              patBadge +
+              '<span style="font-size:11px; color:#6b7280; margin-left:auto;">' + (m.time || '') + '</span>' +
+            '</div>' +
+            (m.text ? '<div style="font-size:13.5px; color:#e5e7eb; line-height:1.4; word-break:break-word;">' + m.text + '</div>' : '') +
+            imgHtml +
+          '</div>' +
+        '</div>';
+      }).join('');
+      feedEl.scrollTop = feedEl.scrollHeight;
+    }
+
+    document.querySelectorAll('.js-open-user').forEach(function(el) {
+      el.onclick = function() {
+        openUserProfileModal(el.getAttribute('data-user'));
+      };
+    });
+
+    if (composerEl) {
+      composerEl.style.display = user ? 'flex' : 'none';
+    }
+  }
+
+  function sendChatMessage() {
+    var user = getActiveUser();
+    if (!user) return;
+    var textInp = document.getElementById('sai-chat-text-inp');
+    var rawText = textInp ? textInp.value.trim() : '';
+
+    if (!rawText && !pendingImageBase64) return;
+
+    // Если пользователь вставил прямую ссылку на картинку в текст — распознаём её как фото
+    var finalImg = pendingImageBase64;
+    var finalText = rawText;
+    if (!finalImg && /^https?:\/\/.*\.(png|jpg|jpeg|gif|webp)(\?.*)?$/i.test(rawText)) {
+      finalImg = rawText;
+      finalText = '';
+    }
+
+    var ranks = JSON.parse(localStorage.getItem('sai_user_ranks') || '{}');
+    var isCr = checkIsCreator();
+    var rank = isCr ? '👑 Создатель' : (ranks[user.tag.toLowerCase()] || ranks[user.username.toLowerCase()] || ranks[user.id] || 'Наблюдатель');
+
+    var msgs = JSON.parse(localStorage.getItem('sai_chat_' + activeChatRoom) || '[]');
+    msgs.push({
+      author: user.username,
+      authorId: user.id,
+      avatar: user.avatar || DEFAULT_AVA,
+      rank: rank,
+      text: finalText.replace(/</g, '&lt;'),
+      image: finalImg,
+      time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+    });
+    localStorage.setItem('sai_chat_' + activeChatRoom, JSON.stringify(msgs));
+
+    // Начисляем +1 Ключ Древа за каждые 3 сообщения
+    var vault = getUserVault(user.id);
+    vault.msgCounter = (vault.msgCounter || 0) + 1;
+    if (vault.msgCounter % 3 === 0) {
+      vault.keys = (vault.keys || 0) + 1;
+    }
+    saveUserVault(user.id, vault);
+
+    if (textInp) textInp.value = '';
+    pendingImageBase64 = '';
+    var prevBar = document.getElementById('sai-img-preview-bar');
+    if (prevBar) prevBar.style.display = 'none';
+
+    renderModernChats();
+  }
+
+  function setupChatsAndPatterns() {
+    hideGlobalEventBanner();
+    setInterval(hideGlobalEventBanner, 1000);
+
+    // Перехватываем открытие вкладки «💬 Чаты», чтобы открывать новое полноэкранное окно чатов
+    var chatBtn = document.getElementById('btn-tab-chats');
+    var chatOverlay = document.getElementById('sai-chat-overlay');
+    if (chatBtn && chatOverlay) {
+      chatBtn.addEventListener('click', function(e) {
+        e.stopImmediatePropagation();
+        var drawer = document.getElementById('profile-drawer');
+        if (drawer) drawer.classList.remove('open');
+        var treeOv = document.getElementById('sai-tree-overlay');
+        if (treeOv) treeOv.classList.remove('open');
+        var statsOv = document.getElementById('sai-stats-overlay');
+        if (statsOv) statsOv.classList.remove('open');
+        var evOv = document.getElementById('sai-events-overlay');
+        if (evOv) evOv.classList.remove('open');
+
+        renderModernChats();
+        chatOverlay.classList.add('open');
+      }, true);
+    }
+
+    // Закрытие чатов при клике на любую другую кнопку шапки
+    document.addEventListener('click', function(e) {
+      var btn = e.target.closest('button');
+      if (!btn) return;
+      if (
+        btn.id === 'btn-brand-home' ||
+        btn.id === 'btn-tab-events' ||
+        btn.id === 'btn-tab-stats' ||
+        btn.id === 'btn-tab-contracts' ||
+        btn.id === 'btn-tab-treaties' ||
+        btn.id === 'btn-tab-console' ||
+        btn.id === 'btn-open-auth' ||
+        btn.id === 'btn-open-profile'
+      ) {
+        if (chatOverlay) chatOverlay.classList.remove('open');
+      }
+    }, true);
+
+    var closeChatBtn = document.getElementById('sai-close-chat-btn');
+    if (closeChatBtn && chatOverlay) {
+      closeChatBtn.onclick = function() { chatOverlay.classList.remove('open'); };
+    }
+
+    var ucClose = document.getElementById('uc-close-btn');
+    var ucModal = document.getElementById('sai-user-card-modal');
+    if (ucClose && ucModal) {
+      ucClose.onclick = function() { ucModal.classList.remove('open'); };
+    }
+
+    // Сжатие и загрузка фото с устройства для отправки в чат
+    var fileInp = document.getElementById('sai-chat-file-inp');
+    if (fileInp) {
+      fileInp.onchange = function(e) {
+        var file = e.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function(ev) {
+          var img = new Image();
+          img.onload = function() {
+            var canvas = document.createElement('canvas');
+            var maxSide = 650;
+            var scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            var ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            pendingImageBase64 = canvas.toDataURL('image/jpeg', 0.78);
+
+            var prevBar = document.getElementById('sai-img-preview-bar');
+            var prevThumb = document.getElementById('sai-img-preview-thumb');
+            if (prevThumb) prevThumb.src = pendingImageBase64;
+            if (prevBar) prevBar.style.display = 'flex';
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+        fileInp.value = '';
+      };
+    }
+
+    var clearImgBtn = document.getElementById('sai-clear-img-btn');
+    if (clearImgBtn) {
+      clearImgBtn.onclick = function() {
+        pendingImageBase64 = '';
+        var prevBar = document.getElementById('sai-img-preview-bar');
+        if (prevBar) prevBar.style.display = 'none';
+      };
+    }
+
+    var sendBtn = document.getElementById('sai-chat-send-btn');
+    var textInp = document.getElementById('sai-chat-text-inp');
+    if (sendBtn) sendBtn.onclick = sendChatMessage;
+    if (textInp) {
+      textInp.onkeydown = function(e) {
+        if (e.key === 'Enter') sendChatMessage();
+      };
+    }
+
+    // Подхватываем рендер Сокровищницы Древа, если открыта вкладка ивентов
+    var evBtn = document.getElementById('btn-tab-events');
+    if (evBtn) {
+      evBtn.addEventListener('click', function() {
+        setTimeout(enhanceTreasureEvent, 50);
+      });
+    }
+    document.addEventListener('click', function(e) {
+      if (e.target.closest('.js-launch-ev')) {
+        setTimeout(enhanceTreasureEvent, 50);
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setupChatsAndPatterns);
+  } else {
+    setupChatsAndPatterns();
+  }
+})();
+</script>
 </body>
 </html>
