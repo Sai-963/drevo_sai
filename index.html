@@ -336,7 +336,7 @@
             modal.classList.remove('show'); showcase.style.pointerEvents = 'auto';
         });
     </script>\
-<!-- === СТИЛИ ПАНЕЛИ ДРЕВА SAI: РЕГИСТРАЦИЯ, КОНСОЛЬ СОЗДАТЕЛЯ, ДОГОВОРЫ И ПРИВАТНЫЕ ЧАТЫ === -->
+<!-- === СТИЛИ ПАНЕЛИ ДРЕВА SAI === -->
 <style>
   .sai-navbar {
     position: fixed;
@@ -498,20 +498,21 @@
   </div>
 </div>
 
-<!-- === ЛОГИКА РЕГИСТРАЦИИ С ПАРОЛЕМ, ЗАЩИТЫ СОЗДАТЕЛЯ, ДОГОВОРОВ И РАЗДЕЛЬНЫХ ЧАТОВ === -->
+<!-- === ЛОГИКА === -->
 <script>
 (function() {
-  const DISCORD_CLIENT_ID = '1586156742914474087';
-  const SITE_URL = 'https://' + 'sai-963.github.io' + '/drevo_sai/';
-  const REDIRECT_URI = encodeURIComponent(SITE_URL);
-  const CREATOR_EMAIL = 'sai963369skorpun@gmail.com';
+  var DISCORD_CLIENT_ID = '1586156742914474087';
+  var SITE_URL = 'https://' + 'sai-963.github.io' + '/drevo_sai/';
+  var REDIRECT_URI = encodeURIComponent(SITE_URL);
+  var CREATOR_EMAIL = 'sai963369skorpun@gmail.com';
+  var NL = String.fromCharCode(10);
 
-  let currentTab = 'profile';
-  let activeChatChannel = 'novices';
-  let cmdHistory = ['Консоль Создателя Древа Sai активна. Введите /help для списка команд.'];
+  var currentTab = 'profile';
+  var activeChatChannel = 'novices';
+  var cmdHistory = ['Консоль Создателя Древа Sai активна. Введите /help для списка команд.'];
 
   function showToast(icon, sub, title) {
-    const toast = document.getElementById('toast-ach');
+    var toast = document.getElementById('toast-ach');
     if (!toast) return;
     document.getElementById('toast-icon').textContent = icon;
     document.getElementById('toast-sub').textContent = sub;
@@ -526,9 +527,9 @@
 
   function getCurrentUser() {
     try {
-      const session = JSON.parse(localStorage.getItem('sai_active_session') || 'null');
+      var session = JSON.parse(localStorage.getItem('sai_active_session') || 'null');
       if (!session) return null;
-      const accounts = JSON.parse(localStorage.getItem('sai_accounts') || '{}');
+      var accounts = JSON.parse(localStorage.getItem('sai_accounts') || '{}');
       return accounts[session.id] || null;
     } catch (e) {
       return null;
@@ -536,7 +537,7 @@
   }
 
   function isCreator() {
-    const user = getCurrentUser();
+    var user = getCurrentUser();
     if (!user) return false;
     return !!(user.discordVerifiedEmail && user.discordVerifiedEmail.toLowerCase() === CREATOR_EMAIL.toLowerCase());
   }
@@ -544,28 +545,28 @@
   function getUserRank(user) {
     if (!user) return 'Гость';
     if (isCreator()) return '👑 Создатель';
-    const ranks = JSON.parse(localStorage.getItem('sai_user_ranks') || '{}');
+    var ranks = JSON.parse(localStorage.getItem('sai_user_ranks') || '{}');
     return ranks[user.tag.toLowerCase()] || ranks[user.username.toLowerCase()] || ranks[user.id] || 'Новичок';
   }
 
   function getUserAssignedChannels(user) {
     if (!user) return [];
-    const channels = JSON.parse(localStorage.getItem('sai_channels') || '{}');
+    var channels = JSON.parse(localStorage.getItem('sai_channels') || '{}');
     if (isCreator()) {
       return Object.keys(channels);
     }
-    const uTag = user.tag.toLowerCase();
-    const uName = user.username.toLowerCase();
-    const uId = user.id;
+    var uTag = user.tag.toLowerCase();
+    var uName = user.username.toLowerCase();
+    var uId = user.id;
     return Object.keys(channels).filter(function(chId) {
-      const members = channels[chId].members || [];
-      return members.includes(uTag) || members.includes(uName) || members.includes(uId);
+      var members = channels[chId].members || [];
+      return members.indexOf(uTag) !== -1 || members.indexOf(uName) !== -1 || members.indexOf(uId) !== -1;
     });
   }
 
   window.startDiscordOAuth = function() {
-    const baseAuth = 'https://' + 'discord.com' + '/oauth2/authorize';
-    const authUrl = baseAuth
+    var baseAuth = 'https://' + 'discord.com' + '/oauth2/authorize';
+    var authUrl = baseAuth
       + '?client_id=' + DISCORD_CLIENT_ID
       + '&redirect_uri=' + REDIRECT_URI
       + '&response_type=token'
@@ -573,24 +574,24 @@
     window.location.href = authUrl;
   };
 
-  async function handleOAuthCallback() {
-    const fragment = new URLSearchParams(window.location.hash.slice(1));
-    const accessToken = fragment.get('access_token');
+  function handleOAuthCallback() {
+    var fragment = new URLSearchParams(window.location.hash.slice(1));
+    var accessToken = fragment.get('access_token');
     if (accessToken) {
       history.replaceState(null, null, window.location.pathname);
-      try {
-        const apiMe = 'https://' + 'discord.com' + '/api/users/@me';
-        const res = await fetch(apiMe, {
-          headers: { authorization: 'Bearer ' + accessToken }
-        });
-        const dUser = await res.json();
-        if (dUser.id) {
-          const cdnBase = 'https://' + 'cdn.discordapp.com';
-          const avatarUrl = dUser.avatar
+      var apiMe = 'https://' + 'discord.com' + '/api/users/@me';
+      fetch(apiMe, {
+        headers: { authorization: 'Bearer ' + accessToken }
+      })
+      .then(function(res) { return res.json(); })
+      .then(function(dUser) {
+        if (dUser && dUser.id) {
+          var cdnBase = 'https://' + 'cdn.discordapp.com';
+          var avatarUrl = dUser.avatar
             ? cdnBase + '/avatars/' + dUser.id + '/' + dUser.avatar + '.png'
             : cdnBase + '/embed/avatars/0.png';
 
-          const pending = {
+          var pending = {
             id: dUser.id,
             username: dUser.global_name || dUser.username,
             tag: dUser.username,
@@ -601,19 +602,20 @@
           window.openTab('profile');
           showToast('🔗', 'Discord подключён', 'Завершите регистрацию или введите пароль');
         }
-      } catch (e) {
+      })
+      .catch(function(e) {
         console.error('Ошибка Discord API:', e);
-      }
+      });
     }
     renderAuth();
   }
 
   window.completeRegistration = function() {
-    const pending = JSON.parse(localStorage.getItem('sai_pending_discord') || 'null');
+    var pending = JSON.parse(localStorage.getItem('sai_pending_discord') || 'null');
     if (!pending) return;
 
-    const pwd = document.getElementById('reg-password').value;
-    const pwdConfirm = document.getElementById('reg-password-confirm').value;
+    var pwd = document.getElementById('reg-password').value;
+    var pwdConfirm = document.getElementById('reg-password-confirm').value;
 
     if (!pwd || pwd.length < 4) {
       showToast('⚠️', 'Слабый пароль', 'Пароль должен быть не короче 4 символов');
@@ -624,7 +626,7 @@
       return;
     }
 
-    const accounts = JSON.parse(localStorage.getItem('sai_accounts') || '{}');
+    var accounts = JSON.parse(localStorage.getItem('sai_accounts') || '{}');
     accounts[pending.id] = {
       id: pending.id,
       username: pending.username,
@@ -646,18 +648,18 @@
   };
 
   window.loginWithPassword = function() {
-    const loginVal = document.getElementById('login-ident').value.trim().toLowerCase().replace('@', '');
-    const pwdVal = document.getElementById('login-password').value;
+    var loginVal = document.getElementById('login-ident').value.trim().toLowerCase().replace('@', '');
+    var pwdVal = document.getElementById('login-password').value;
 
     if (!loginVal || !pwdVal) {
       showToast('⚠️', 'Ошибка', 'Введите ник/почту и пароль');
       return;
     }
 
-    const accounts = JSON.parse(localStorage.getItem('sai_accounts') || '{}');
-    const pwdHash = hashPassword(pwdVal);
+    var accounts = JSON.parse(localStorage.getItem('sai_accounts') || '{}');
+    var pwdHash = hashPassword(pwdVal);
 
-    const found = Object.values(accounts).find(function(acc) {
+    var found = Object.values(accounts).find(function(acc) {
       return (acc.tag.toLowerCase() === loginVal ||
        acc.username.toLowerCase() === loginVal ||
        (acc.email && acc.email.toLowerCase() === loginVal)) &&
@@ -683,9 +685,9 @@
   };
 
   function renderAuth() {
-    const user = getCurrentUser();
-    const authContainer = document.getElementById('auth-container');
-    const consoleBtn = document.getElementById('nav-console-btn');
+    var user = getCurrentUser();
+    var authContainer = document.getElementById('auth-container');
+    var consoleBtn = document.getElementById('nav-console-btn');
 
     if (user) {
       if (consoleBtn) consoleBtn.style.display = isCreator() ? 'flex' : 'none';
@@ -696,7 +698,7 @@
         '</div>';
 
       document.querySelectorAll('input').forEach(function(input) {
-        const placeholder = (input.placeholder + input.name + input.id).toLowerCase();
+        var placeholder = (input.placeholder + input.name + input.id).toLowerCase();
         if (placeholder.indexOf('ник') !== -1 || placeholder.indexOf('nick') !== -1) {
           if (!input.value) input.value = user.username;
         }
@@ -714,12 +716,12 @@
   }
 
   window.signContract = function(contractId) {
-    const user = getCurrentUser();
+    var user = getCurrentUser();
     if (!user) return;
-    const storageKey = 'sai_contracts_' + user.id;
-    const signed = JSON.parse(localStorage.getItem(storageKey) || '{}');
-    const now = new Date().toLocaleDateString('ru-RU');
-    const sigHash = btoa(user.id + ':' + contractId).slice(0, 12).toUpperCase();
+    var storageKey = 'sai_contracts_' + user.id;
+    var signed = JSON.parse(localStorage.getItem(storageKey) || '{}');
+    var now = new Date().toLocaleDateString('ru-RU');
+    var sigHash = btoa(user.id + ':' + contractId).slice(0, 12).toUpperCase();
 
     signed[contractId] = { date: now, sig: sigHash, signer: user.username };
     localStorage.setItem(storageKey, JSON.stringify(signed));
@@ -728,15 +730,15 @@
   };
 
   window.submitProposal = function() {
-    const user = getCurrentUser();
+    var user = getCurrentUser();
     if (!user) {
       showToast('⚠️', 'Требуется вход', 'Войдите в аккаунт, чтобы предложить договор');
       return;
     }
-    const partyType = document.getElementById('prop-party-type').value;
-    const orgName = document.getElementById('prop-org-name').value.trim();
-    const title = document.getElementById('prop-title').value.trim();
-    const terms = document.getElementById('prop-terms').value.trim();
+    var partyType = document.getElementById('prop-party-type').value;
+    var orgName = document.getElementById('prop-org-name').value.trim();
+    var title = document.getElementById('prop-title').value.trim();
+    var terms = document.getElementById('prop-terms').value.trim();
 
     if (partyType === 'org' && !orgName) {
       showToast('⚠️', 'Укажите организацию', 'Напишите название организации или клана');
@@ -747,11 +749,11 @@
       return;
     }
 
-    const senderLabel = partyType === 'org'
+    var senderLabel = partyType === 'org'
       ? 'Организация «' + orgName + '» (представитель: ' + user.username + ')'
       : 'Лично от игрока ' + user.username + ' (@' + user.tag + ')';
 
-    const proposals = JSON.parse(localStorage.getItem('sai_proposals') || '[]');
+    var proposals = JSON.parse(localStorage.getItem('sai_proposals') || '[]');
     proposals.unshift({
       id: 'prop_' + Date.now(),
       partyType: partyType,
@@ -768,31 +770,24 @@
 
   window.runCreatorCommand = function() {
     if (!isCreator()) return;
-    const input = document.getElementById('cmd-input');
-    const raw = input.value.trim();
+    var input = document.getElementById('cmd-input');
+    var raw = input.value.trim();
     if (!raw) return;
     input.value = '';
 
     cmdHistory.push('> ' + raw);
-    const parts = raw.split(' ');
-    const cmd = parts[0].toLowerCase();
+    var parts = raw.split(' ');
+    var cmd = parts[0].toLowerCase();
 
     if (cmd === '/help') {
       cmdHistory.push(
-        'Команды Создателя:
-' +
-        '• /rank <ник> <Звание> — выдать звание игроку
-' +
-        '• /contract <ник> | <Название> | <Условия> — составить личный договор для игрока
-' +
-        '• /chatcreate <id_чата> <Название чата> — создать закрытый чат подразделения
-' +
-        '• /chatadd <id_чата> <ник> — добавить игрока в чат (чат новичков у него скроется)
-' +
-        '• /chatremove <id_чата> <ник> — убрать игрока из чата
-' +
-        '• /treaty <Клан> | <Тип> | <Условия> — добавить официальный договор с кланом
-' +
+        'Команды Создателя:' + NL +
+        '• /rank <ник> <Звание> — выдать звание игроку' + NL +
+        '• /contract <ник> | <Название> | <Условия> — составить личный договор для игрока' + NL +
+        '• /chatcreate <id_чата> <Название чата> — создать закрытый чат подразделения' + NL +
+        '• /chatadd <id_чата> <ник> — добавить игрока в чат (чат новичков у него скроется)' + NL +
+        '• /chatremove <id_чата> <ник> — убрать игрока из чата' + NL +
+        '• /treaty <Клан> | <Тип> | <Условия> — добавить официальный договор с кланом' + NL +
         '• /clear — очистить консоль'
       );
     } else if (cmd === '/clear') {
@@ -801,19 +796,19 @@
       if (parts.length < 3) {
         cmdHistory.push('Формат: /rank Ник Звание');
       } else {
-        const target = parts[1].replace('@', '').toLowerCase();
-        const rankName = parts.slice(2).join(' ');
-        const ranks = JSON.parse(localStorage.getItem('sai_user_ranks') || '{}');
+        var target = parts[1].replace('@', '').toLowerCase();
+        var rankName = parts.slice(2).join(' ');
+        var ranks = JSON.parse(localStorage.getItem('sai_user_ranks') || '{}');
         ranks[target] = rankName;
         localStorage.setItem('sai_user_ranks', JSON.stringify(ranks));
         cmdHistory.push('✅ Игроку [' + parts[1] + '] выдано звание: ' + rankName);
       }
     } else if (cmd === '/contract') {
-      const payload = raw.slice(10).split('|').map(function(s) { return s.trim(); });
+      var payload = raw.slice(10).split('|').map(function(s) { return s.trim(); });
       if (payload.length < 3) {
         cmdHistory.push('Формат: /contract Ник | Название договора | Условия');
       } else {
-        const custom = JSON.parse(localStorage.getItem('sai_custom_contracts') || '[]');
+        var custom = JSON.parse(localStorage.getItem('sai_custom_contracts') || '[]');
         custom.push({
           id: 'custom_' + Date.now(),
           target: payload[0].replace('@', '').toLowerCase(),
@@ -828,9 +823,9 @@
       if (parts.length < 3) {
         cmdHistory.push('Формат: /chatcreate id_чата Название чата');
       } else {
-        const chId = parts[1].toLowerCase().replace(/[^a-z0-9_-]/g, '');
-        const chName = parts.slice(2).join(' ');
-        const channels = JSON.parse(localStorage.getItem('sai_channels') || '{}');
+        var chId = parts[1].toLowerCase().replace(/[^a-z0-9_-]/g, '');
+        var chName = parts.slice(2).join(' ');
+        var channels = JSON.parse(localStorage.getItem('sai_channels') || '{}');
         channels[chId] = { name: chName, members: [] };
         localStorage.setItem('sai_channels', JSON.stringify(channels));
         cmdHistory.push('✅ Создан закрытый чат [' + chId + ']: «' + chName + '»');
@@ -839,48 +834,48 @@
       if (parts.length < 3) {
         cmdHistory.push('Формат: /chatadd id_чата Ник');
       } else {
-        const chId = parts[1].toLowerCase();
-        const target = parts[2].replace('@', '').toLowerCase();
-        const channels = JSON.parse(localStorage.getItem('sai_channels') || '{}');
-        if (!channels[chId]) {
-          cmdHistory.push('❌ Чат [' + chId + '] не найден. Сначала создайте его через /chatcreate');
+        var chIdAdd = parts[1].toLowerCase();
+        var targetAdd = parts[2].replace('@', '').toLowerCase();
+        var channelsAdd = JSON.parse(localStorage.getItem('sai_channels') || '{}');
+        if (!channelsAdd[chIdAdd]) {
+          cmdHistory.push('❌ Чат [' + chIdAdd + '] не найден. Сначала создайте его через /chatcreate');
         } else {
-          if (channels[chId].members.indexOf(target) === -1) {
-            channels[chId].members.push(target);
+          if (channelsAdd[chIdAdd].members.indexOf(targetAdd) === -1) {
+            channelsAdd[chIdAdd].members.push(targetAdd);
           }
-          localStorage.setItem('sai_channels', JSON.stringify(channels));
-          cmdHistory.push('✅ Игрок [' + parts[2] + '] добавлен в чат «' + channels[chId].name + '». Чат новичков для него заменён.');
+          localStorage.setItem('sai_channels', JSON.stringify(channelsAdd));
+          cmdHistory.push('✅ Игрок [' + parts[2] + '] добавлен в чат «' + channelsAdd[chIdAdd].name + '». Чат новичков для него заменён.');
         }
       }
     } else if (cmd === '/chatremove') {
       if (parts.length < 3) {
         cmdHistory.push('Формат: /chatremove id_чата Ник');
       } else {
-        const chId = parts[1].toLowerCase();
-        const target = parts[2].replace('@', '').toLowerCase();
-        const channels = JSON.parse(localStorage.getItem('sai_channels') || '{}');
-        if (channels[chId]) {
-          channels[chId].members = channels[chId].members.filter(function(m) { return m !== target; });
-          localStorage.setItem('sai_channels', JSON.stringify(channels));
-          cmdHistory.push('✅ Игрок [' + parts[2] + '] исключён из чата «' + channels[chId].name + '».');
+        var chIdRem = parts[1].toLowerCase();
+        var targetRem = parts[2].replace('@', '').toLowerCase();
+        var channelsRem = JSON.parse(localStorage.getItem('sai_channels') || '{}');
+        if (channelsRem[chIdRem]) {
+          channelsRem[chIdRem].members = channelsRem[chIdRem].members.filter(function(m) { return m !== targetRem; });
+          localStorage.setItem('sai_channels', JSON.stringify(channelsRem));
+          cmdHistory.push('✅ Игрок [' + parts[2] + '] исключён из чата «' + channelsRem[chIdRem].name + '».');
         }
       }
     } else if (cmd === '/treaty') {
-      const payload = raw.slice(8).split('|').map(function(s) { return s.trim(); });
-      if (payload.length < 3) {
+      var payloadT = raw.slice(8).split('|').map(function(s) { return s.trim(); });
+      if (payloadT.length < 3) {
         cmdHistory.push('Формат: /treaty Клан | Тип | Условия');
       } else {
-        const treaties = JSON.parse(localStorage.getItem('sai_custom_treaties') || '[]');
+        var treaties = JSON.parse(localStorage.getItem('sai_custom_treaties') || '[]');
         treaties.unshift({
-          partner: payload[0],
-          type: payload[1],
+          partner: payloadT[0],
+          type: payloadT[1],
           status: 'active',
           statusText: 'Активен',
           date: new Date().toLocaleDateString('ru-RU'),
-          terms: payload[2]
+          terms: payloadT[2]
         });
         localStorage.setItem('sai_custom_treaties', JSON.stringify(treaties));
-        cmdHistory.push('✅ Договор с «' + payload[0] + '» добавлен в Дипломатию.');
+        cmdHistory.push('✅ Договор с «' + payloadT[0] + '» добавлен в Дипломатию.');
       }
     } else {
       cmdHistory.push('Неизвестная команда. Введите /help');
@@ -890,15 +885,15 @@
   };
 
   window.sendChatMessage = function() {
-    const user = getCurrentUser();
+    var user = getCurrentUser();
     if (!user) return;
-    const input = document.getElementById('chat-msg-input');
-    const text = input.value.trim();
+    var input = document.getElementById('chat-msg-input');
+    var text = input.value.trim();
     if (!text) return;
     input.value = '';
 
-    const key = 'sai_chat_' + activeChatChannel;
-    const msgs = JSON.parse(localStorage.getItem(key) || '[]');
+    var key = 'sai_chat_' + activeChatChannel;
+    var msgs = JSON.parse(localStorage.getItem(key) || '[]');
     msgs.push({
       author: user.username,
       rank: getUserRank(user),
@@ -918,27 +913,27 @@
   window.openTab = function(tabName) {
     currentTab = tabName;
     renderDrawerContent();
-    const drawer = document.getElementById('profile-drawer');
+    var drawer = document.getElementById('profile-drawer');
     if (drawer) drawer.classList.add('open');
   };
 
   window.closeDrawer = function() {
-    const drawer = document.getElementById('profile-drawer');
+    var drawer = document.getElementById('profile-drawer');
     if (drawer) drawer.classList.remove('open');
   };
 
   function renderDrawerContent() {
-    const titleEl = document.getElementById('drawer-title');
-    const contentEl = document.getElementById('drawer-content');
+    var titleEl = document.getElementById('drawer-title');
+    var contentEl = document.getElementById('drawer-content');
     if (!titleEl || !contentEl) return;
-    const user = getCurrentUser();
+    var user = getCurrentUser();
 
     if (currentTab === 'profile') {
       titleEl.textContent = '👤 Аккаунт Древа';
-      const pending = JSON.parse(localStorage.getItem('sai_pending_discord') || 'null');
+      var pending = JSON.parse(localStorage.getItem('sai_pending_discord') || 'null');
 
       if (user) {
-        const rank = getUserRank(user);
+        var rank = getUserRank(user);
         contentEl.innerHTML =
           '<div class="sai-card">' +
             '<div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">' +
@@ -957,8 +952,8 @@
             '<button type="button" onclick="logoutAccount()" style="width:100%; margin-top:6px; padding:8px; background:rgba(239,68,68,0.15); color:#ef4444; border:1px solid rgba(239,68,68,0.3); border-radius:6px; cursor:pointer; font-weight:600;">Выйти из аккаунта</button>' +
           '</div>';
       } else if (pending) {
-        const accounts = JSON.parse(localStorage.getItem('sai_accounts') || '{}');
-        const alreadyExists = !!accounts[pending.id];
+        var accounts = JSON.parse(localStorage.getItem('sai_accounts') || '{}');
+        var alreadyExists = !!accounts[pending.id];
         contentEl.innerHTML =
           '<div class="sai-card">' +
             '<div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">' +
@@ -992,24 +987,24 @@
 
     if (currentTab === 'my-contracts') {
       titleEl.textContent = '📜 Договоры';
-      const signed = user ? JSON.parse(localStorage.getItem('sai_contracts_' + user.id) || '{}') : {};
-      const allCustom = JSON.parse(localStorage.getItem('sai_custom_contracts') || '[]');
+      var signed = user ? JSON.parse(localStorage.getItem('sai_contracts_' + user.id) || '{}') : {};
+      var allCustom = JSON.parse(localStorage.getItem('sai_custom_contracts') || '[]');
 
-      const personalContracts = user ? allCustom.filter(function(c) {
+      var personalContracts = user ? allCustom.filter(function(c) {
         return c.target === user.tag.toLowerCase() ||
           c.target === user.username.toLowerCase() ||
           c.target === user.id ||
           isCreator();
       }) : [];
 
-      let listHtml = '';
+      var listHtml = '';
       if (!user) {
         listHtml = '<div class="sai-card" style="color:#aaa; font-size:13px;">Войдите в аккаунт, чтобы видеть персональные договоры и отправлять предложения.</div>';
       } else if (personalContracts.length === 0) {
         listHtml = '<div class="sai-card" style="color:#aaa; font-size:13px;">Для вас пока нет составленных договоров от Создателя.</div>';
       } else {
         listHtml = personalContracts.map(function(c) {
-          const record = signed[c.id];
+          var record = signed[c.id];
           return '<div class="sai-card">' +
             '<span style="font-size:11px; color:#fbbf24; display:block; margin-bottom:4px;">🎯 Для игрока: ' + (c.targetDisplay || c.target) + '</span>' +
             '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px;">' +
@@ -1041,10 +1036,10 @@
 
     if (currentTab === 'clan-treaties') {
       titleEl.textContent = '🤝 Дипломатия и предложения';
-      const customTreaties = JSON.parse(localStorage.getItem('sai_custom_treaties') || '[]');
-      const proposals = JSON.parse(localStorage.getItem('sai_proposals') || '[]');
+      var customTreaties = JSON.parse(localStorage.getItem('sai_custom_treaties') || '[]');
+      var proposals = JSON.parse(localStorage.getItem('sai_proposals') || '[]');
 
-      let html = '';
+      var html = '';
       if (customTreaties.length === 0 && proposals.length === 0) {
         html = '<div class="sai-card" style="color:#aaa; font-size:13px;">Официальных договоров с кланами и предложений пока нет.</div>';
       }
@@ -1087,10 +1082,10 @@
         return;
       }
 
-      const channels = JSON.parse(localStorage.getItem('sai_channels') || '{}');
-      const assignedIds = getUserAssignedChannels(user);
+      var channels = JSON.parse(localStorage.getItem('sai_channels') || '{}');
+      var assignedIds = getUserAssignedChannels(user);
 
-      let availableTabs = [];
+      var availableTabs = [];
       if (isCreator()) {
         availableTabs.push({ id: 'novices', name: '🌱 Новички' });
         assignedIds.forEach(function(id) {
@@ -1108,12 +1103,12 @@
         activeChatChannel = availableTabs[0].id;
       }
 
-      const tabsHtml = availableTabs.map(function(t) {
+      var tabsHtml = availableTabs.map(function(t) {
         return '<div class="chat-tab ' + (activeChatChannel === t.id ? 'active' : '') + '" onclick="switchChatChannel('' + t.id + '')">' + t.name + '</div>';
       }).join('');
 
-      const msgs = JSON.parse(localStorage.getItem('sai_chat_' + activeChatChannel) || '[]');
-      const messagesHtml = msgs.length === 0
+      var msgs = JSON.parse(localStorage.getItem('sai_chat_' + activeChatChannel) || '[]');
+      var messagesHtml = msgs.length === 0
         ? '<div style="margin:auto; color:#666; font-size:12px;">Сообщений в этом канале пока нет.</div>'
         : msgs.map(function(m) {
             return '<div class="chat-msg">' +
@@ -1132,7 +1127,7 @@
           '<input id="chat-msg-input" class="sai-input" style="margin:0;" placeholder="Написать сообщение..." onkeydown="if(event.key==='Enter') sendChatMessage()">' +
           '<button type="button" onclick="sendChatMessage()" style="padding:0 14px; background:#5865F2; color:#fff; border:none; border-radius:7px; cursor:pointer; font-weight:600;">➤</button>' +
         '</div>';
-      const box = document.getElementById('chat-box-scroll');
+      var box = document.getElementById('chat-box-scroll');
       if (box) box.scrollTop = box.scrollHeight;
     }
 
@@ -1145,9 +1140,7 @@
       contentEl.innerHTML =
         '<div class="sai-card">' +
           '<div style="font-size:12px; color:#fbbf24; margin-bottom:8px;">Управление подразделениями, званиями и договорами:</div>' +
-          '<div class="cmd-log" id="cmd-log-box">' + cmdHistory.join('
-
-') + '</div>' +
+          '<div class="cmd-log" id="cmd-log-box">' + cmdHistory.join(NL + NL) + '</div>' +
           '<div style="display:flex; gap:6px;">' +
             '<input id="cmd-input" class="sai-input" style="margin:0; font-family:monospace;" placeholder="/help..." onkeydown="if(event.key==='Enter') runCreatorCommand()">' +
             '<button type="button" onclick="runCreatorCommand()" style="padding:0 14px; background:#f59e0b; color:#000; border:none; border-radius:7px; cursor:pointer; font-weight:700;">Run</button>' +
@@ -1160,14 +1153,13 @@
             '<code>/rank Player1 Агент</code> — выдать звание' +
           '</div>' +
         '</div>';
-      const logBox = document.getElementById('cmd-log-box');
+      var logBox = document.getElementById('cmd-log-box');
       if (logBox) logBox.scrollTop = logBox.scrollHeight;
     }
   }
 
-  // Надёжная привязка кликов для всех кнопок шапки и закрытия панели
   document.addEventListener('click', function(e) {
-    const tabBtn = e.target.closest('[data-sai-tab]');
+    var tabBtn = e.target.closest('[data-sai-tab]');
     if (tabBtn) {
       e.preventDefault();
       e.stopPropagation();
