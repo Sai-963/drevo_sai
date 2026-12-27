@@ -3719,5 +3719,636 @@ window.SAI = (function() {
   }, 400);
 })();
 </script>
+<!-- === САМОДОСТАТОЧНЫЙ БЛОК ИВЕНТОВ + АЧИВОК (ВСТАВИТЬ ПЕРЕД </body>) === -->
+<style>
+  .sai-ach-grid { display: flex !important; flex-direction: column !important; gap: 8px !important; margin-top: 8px !important; }
+  .sai-ach-item {
+    display: flex !important; align-items: center !important; gap: 10px !important;
+    background: #13161f !important; border: 1px solid #232836 !important;
+    border-radius: 9px !important; padding: 10px !important;
+  }
+  .sai-ach-item.done { border-color: #f59e0b !important; background: rgba(245, 158, 11, 0.08) !important; }
+  .sai-ach-item.locked { opacity: 0.55 !important; }
+  .sai-field-stage {
+    width: 100% !important; height: 56vh !important; min-height: 320px !important; max-height: 520px !important;
+    overflow: hidden !important; border: 1px solid #374151 !important; border-radius: 8px !important;
+    position: relative !important; display: flex !important; align-items: center !important; justify-content: center !important;
+    user-select: none !important; touch-action: none !important;
+  }
+  .sai-palette { display: flex !important; gap: 5px !important; flex-wrap: wrap !important; margin: 8px 0 !important; }
+  .sai-swatch { width: 22px !important; height: 22px !important; border-radius: 5px !important; cursor: pointer !important; border: 2px solid transparent !important; }
+  .sai-swatch.active { border-color: #fff !important; transform: scale(1.15) !important; }
+</style>
+
+<div class="sai-full-overlay" id="ov-events-safe">
+  <div class="sai-ov-bar">
+    <strong>🎉 Ивенты Древа Sai</strong>
+    <div style="display:flex;gap:6px;">
+      <button type="button" class="sai-btn danger" id="ev-safe-stop" style="display:none;">⏹ Остановить ивент</button>
+      <button type="button" class="sai-btn danger" id="ev-safe-close">✕ Закрыть</button>
+    </div>
+  </div>
+  <div id="ev-safe-body" style="flex:1;overflow-y:auto;padding:18px;max-width:960px;width:100%;margin:0 auto;box-sizing:border-box;"></div>
+</div>
+
+<script>
+(function() {
+  var COLORS = ['#000000','#ffffff','#ef4444','#dc2626','#f97316','#f59e0b','#eab308','#84cc16','#22c55e','#10b981','#14b8a6','#06b6d4','#0ea5e9','#3b82f6','#6366f1','#8b5cf6','#a855f7','#d946ef','#ec4899','#f43f5e','#78350f','#a16207','#4b5563','#9ca3af'];
+  var INF_COLORS = ['#ef4444','#3b82f6','#10b981','#f59e0b','#a855f7','#ec4899','#06b6d4','#f97316','#84cc16','#6366f1','#14b8a6','#e11d48'];
+  var selColor = '#000000';
+  var viewState = {
+    canvas: { scale: 1, x: 0, y: 0 },
+    infection: { scale: 1, x: 0, y: 0 }
+  };
+
+  function getKeys(type, isTest) {
+    if (type === 'canvas') {
+      return {
+        grid: isTest ? 'sai_test_pixel_grid_128' : 'sai_pixel_grid_128',
+        tl: isTest ? 'sai_test_tl_canvas_128' : 'sai_tl_canvas_128'
+      };
+    }
+    return {
+      grid: isTest ? 'sai_test_inf_grid_128' : 'sai_inf_grid_128',
+      tl: isTest ? 'sai_test_tl_inf_128' : 'sai_tl_inf_128',
+      players: isTest ? 'sai_test_inf_players' : 'sai_inf_players'
+    };
+  }
+
+  function clearTestData() {
+    localStorage.removeItem('sai_test_pixel_grid_128');
+    localStorage.removeItem('sai_test_tl_canvas_128');
+    localStorage.removeItem('sai_test_inf_grid_128');
+    localStorage.removeItem('sai_test_tl_inf_128');
+    localStorage.removeItem('sai_test_inf_players');
+  }
+
+  function recordStep(tlKey, x, y, color) {
+    var S = window.SAI;
+    if (!S) return;
+    var log = S.getJ(tlKey, []);
+    log.push([x, y, color]);
+    if (log.length > 25000) log.shift();
+    S.setJ(tlKey, log);
+  }
+
+  function exportTimelapseVideo(type, isTest) {
+    var S = window.SAI;
+    if (!S) return;
+    var keys = getKeys(type, isTest);
+    var log = S.getJ(keys.tl, []);
+    if (!log.length) {
+      S.toast('⚠️ История ходов пуста — сначала сделайте ходы в ивенте!');
+      return;
+    }
+    if (typeof MediaRecorder === 'undefined') {
+      S.toast('❌ Ваш браузер не поддерживает запись видео');
+      return;
+    }
+
+    var vc = document.createElement('canvas');
+    vc.width = 512;
+    vc.height = 512;
+    var vctx = vc.getContext('2d');
+    vctx.fillStyle = type === 'canvas' ? '#ffffff' : '#090b10';
+    vctx.fillRect(0, 0, 512, 512);
+
+    var mime = 'video/webm';
+    if (MediaRecorder.isTypeSupported('video/webm;codecs=vp9')) mime = 'video/webm;codecs=vp9';
+
+    var stream = vc.captureStream(30);
+    var rec = new MediaRecorder(stream, { mimeType: mime });
+    var chunks = [];
+    rec.ondataavailable = function(e) { if (e.data && e.data.size > 0) chunks.push(e.data); };
+    rec.onstop = function() {
+      var blob = new Blob(chunks, { type: 'video/webm' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'drevo_sai_' + type + (isTest ? '_test' : '') + '_timelapse_' + new Date().toISOString().slice(0, 10) + '.webm';
+      a.click();
+      S.toast('🎬 Ускоренное видео сохранено!');
+    };
+
+    S.toast('🎥 Сборка ускоренного видео (' + log.length + ' ходов)...');
+    rec.start();
+
+    var idx = 0;
+    var perFrame = Math.max(1, Math.ceil(log.length / 150));
+
+    function step() {
+      for (var k = 0; k < perFrame && idx < log.length; k++, idx++) {
+        var item = log[idx];
+        vctx.fillStyle = item[2];
+        vctx.fillRect(item[0] * 4, item[1] * 4, 4, 4);
+      }
+      if (idx < log.length) {
+        requestAnimationFrame(step);
+      } else {
+        setTimeout(function() { rec.stop(); }, 600);
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  function hasAdjacentSameColor(grid, gx, gy, color) {
+    var dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+    for (var i = 0; i < dirs.length; i++) {
+      var nx = gx + dirs[i][0];
+      var ny = gy + dirs[i][1];
+      if (grid[nx + '_' + ny] === color) return true;
+    }
+    return false;
+  }
+
+  function setupInteractiveBoard(stage, cv, modeKey, onCellClick) {
+    var st = viewState[modeKey];
+    var rect = stage.getBoundingClientRect();
+    var fitSize = Math.max(240, Math.floor(Math.min(rect.width - 16, rect.height - 16)));
+    cv.style.width = fitSize + 'px';
+    cv.style.height = fitSize + 'px';
+
+    function applyTransform() {
+      cv.style.transform = 'translate(' + st.x + 'px, ' + st.y + 'px) scale(' + st.scale + ')';
+    }
+    applyTransform();
+
+    stage.onwheel = function(e) {
+      e.preventDefault();
+      var delta = e.deltaY < 0 ? 0.25 : -0.25;
+      st.scale = Math.min(8, Math.max(0.8, +(st.scale + delta).toFixed(2)));
+      if (st.scale === 1) { st.x = 0; st.y = 0; }
+      applyTransform();
+    };
+
+    var isDown = false;
+    var moved = false;
+    var startX = 0, startY = 0, origX = 0, origY = 0;
+
+    stage.onpointerdown = function(e) {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      isDown = true;
+      moved = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      origX = st.x;
+      origY = st.y;
+    };
+
+    window.addEventListener('pointermove', function(e) {
+      if (!isDown) return;
+      var dx = e.clientX - startX;
+      var dy = e.clientY - startY;
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+      if (moved) {
+        st.x = origX + dx;
+        st.y = origY + dy;
+        applyTransform();
+      }
+    });
+
+    window.addEventListener('pointerup', function(e) {
+      if (!isDown) return;
+      isDown = false;
+      if (!moved) {
+        var r = cv.getBoundingClientRect();
+        if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+          var gx = Math.floor(((e.clientX - r.left) / r.width) * 128);
+          var gy = Math.floor(((e.clientY - r.top) / r.height) * 128);
+          if (gx >= 0 && gx < 128 && gy >= 0 && gy < 128) {
+            onCellClick(gx, gy);
+          }
+        }
+      }
+    });
+
+    return {
+      zoomIn: function() { st.scale = Math.min(8, +(st.scale + 0.4).toFixed(2)); applyTransform(); },
+      zoomOut: function() { st.scale = Math.max(0.8, +(st.scale - 0.4).toFixed(2)); if (st.scale === 1) { st.x = 0; st.y = 0; } applyTransform(); },
+      reset: function() { st.scale = 1; st.x = 0; st.y = 0; applyTransform(); }
+    };
+  }
+
+  var SECRET_ACHS = [
+    { id: 'first_msg', icon: '💬', title: 'Первый голос', desc: 'Отправлено первое сообщение в чатах Древа' },
+    { id: 'msg_100', icon: '🗣️', title: 'Активный собеседник', desc: 'Написано 100 сообщений в чатах' },
+    { id: 'msg_1000', icon: '🔥', title: 'Летописец Древа', desc: 'Написано 1000 сообщений в чатах' },
+    { id: 'time_1h', icon: '⏳', title: 'Свой человек', desc: 'Проведён 1 час на сайте Древа' },
+    { id: 'time_24h', icon: '🕰️', title: 'Хранитель Времени', desc: 'Проведено 24 часа на сайте Древа' },
+    { id: 'contract_1', icon: '✍️', title: 'Слово и печать', desc: 'Подписан первый личный договор' },
+    { id: 'tree_branch', icon: '🌿', title: 'Часть Ствола', desc: 'Получено место на ветви Древа Sai' },
+    { id: 'pixel_10', icon: '🎨', title: 'Художник Полотна', desc: 'Закрашено 10 пикселей на общем полотне' }
+  ];
+
+  function getUserStats(u) {
+    var S = window.SAI;
+    if (!S || !u) return { msgs: 0, sec: 0, contracts: 0, inTree: false, pixels: 0 };
+    var chs = S.getJ('sai_channels', {});
+    var rooms = ['general'].concat(Object.keys(chs));
+    var msgs = 0;
+    rooms.forEach(function(r) {
+      var list = S.getJ('sai_chat_' + r, []);
+      list.forEach(function(m) {
+        if (m.authorId === u.id || m.author === u.username) msgs++;
+      });
+    });
+    var sec = parseInt(localStorage.getItem('sai_time_sec_' + u.id) || '0', 10);
+    var contracts = Object.keys(S.getJ('sai_contracts_' + u.id, {})).length;
+    var gr = S.getJ('sai_tree_graph_v1', { nodes: [] });
+    var inTree = (gr.nodes || []).some(function(n) {
+      return n.nick && (n.nick.toLowerCase() === u.username.toLowerCase() || n.nick.toLowerCase() === u.tag.toLowerCase());
+    });
+    var pixels = parseInt(localStorage.getItem('sai_px_cnt_' + u.id) || '0', 10);
+    return { msgs: msgs, sec: sec, contracts: contracts, inTree: inTree, pixels: pixels };
+  }
+
+  function checkAndGrantAchievements() {
+    var S = window.SAI;
+    if (!S) return;
+    var u = S.getUser();
+    if (!u) return;
+
+    var key = 'sai_secret_achs_' + u.id;
+    var unlocked = S.getJ(key, {});
+    var st = getUserStats(u);
+    var changed = false;
+
+    function grant(id) {
+      if (!unlocked[id]) {
+        unlocked[id] = { date: new Date().toLocaleDateString('ru-RU') };
+        changed = true;
+        var obj = SECRET_ACHS.find(function(a) { return a.id === id; });
+        if (obj) S.toast('🏆 Получена скрытая ачивка: ' + obj.title + '!');
+      }
+    }
+
+    if (st.msgs >= 1) grant('first_msg');
+    if (st.msgs >= 100) grant('msg_100');
+    if (st.msgs >= 1000) grant('msg_1000');
+    if (st.sec >= 3600) grant('time_1h');
+    if (st.sec >= 86400) grant('time_24h');
+    if (st.contracts >= 1) grant('contract_1');
+    if (st.inTree) grant('tree_branch');
+    if (st.pixels >= 10) grant('pixel_10');
+
+    if (changed) S.setJ(key, unlocked);
+  }
+
+  setInterval(function() {
+    var S = window.SAI;
+    if (!S) return;
+    var u = S.getUser();
+    if (!u || document.hidden) return;
+    var k = 'sai_time_sec_' + u.id;
+    var cur = parseInt(localStorage.getItem(k) || '0', 10);
+    localStorage.setItem(k, String(cur + 10));
+    checkAndGrantAchievements();
+  }, 10000);
+
+  function fmtTime(sec) {
+    var h = Math.floor(sec / 3600);
+    var m = Math.floor((sec % 3600) / 60);
+    return h + ' ч. ' + m + ' мин.';
+  }
+
+  function renderEventsSafe() {
+    var S = window.SAI;
+    if (!S) return;
+    var ev = S.getJ('sai_active_event', null);
+    if (ev && (ev.type === 'vault' || ev.type === 'sectors')) {
+      localStorage.removeItem('sai_active_event');
+      ev = null;
+    }
+    var cr = S.isCreator();
+    var body = document.getElementById('ev-safe-body');
+    var stopBtn = document.getElementById('ev-safe-stop');
+    if (!body) return;
+    if (stopBtn) stopBtn.style.setProperty('display', (cr && ev) ? 'inline-block' : 'none', 'important');
+
+    var adminPanel = '';
+    if (cr) {
+      adminPanel = '<div class="sai-card"><strong style="color:#fbbf24;display:block;margin-bottom:8px;">👑 Управление ивентами (Создатель):</strong>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">' +
+          '<button type="button" class="sai-btn ok js-evs-start" data-t="canvas" data-m="public">▶ Полотно 128×128 (Всем)</button>' +
+          '<button type="button" class="sai-btn warn js-evs-start" data-t="canvas" data-m="test">🧪 Полотно (Тест)</button>' +
+          '<button type="button" class="sai-btn js-evs-tl" data-t="canvas">🎬 Видео Полотна</button>' +
+        '</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+          '<button type="button" class="sai-btn ok js-evs-start" data-t="infection" data-m="public">▶ Заражение 128×128 (Всем)</button>' +
+          '<button type="button" class="sai-btn warn js-evs-start" data-t="infection" data-m="test">🧪 Заражение (Тест)</button>' +
+          '<button type="button" class="sai-btn js-evs-tl" data-t="infection">🎬 Видео Заражения</button>' +
+        '</div></div>';
+    }
+
+    if (!ev || (ev.mode === 'test' && !cr)) {
+      body.innerHTML = adminPanel + '<div class="sai-card" style="text-align:center;padding:36px;color:#9ca3af;">📭 Сейчас активных ивентов нет.</div>';
+      bindEvSafeAdmin();
+      return;
+    }
+
+    var isTest = ev.mode === 'test';
+    var keys = getKeys(ev.type, isTest);
+    var testTag = isTest ? '<span style="color:#fbbf24;font-size:12px;"> [ТЕСТ — ПОЛЕ ОЧИСТИТСЯ ПОСЛЕ ВЫКЛЮЧЕНИЯ]</span>' : '';
+
+    if (ev.type === 'canvas') {
+      body.innerHTML = adminPanel + '<div class="sai-card">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">' +
+          '<strong>🎨 Гигантское Белое Полотно (128×128)' + testTag + '</strong>' +
+          '<div style="display:flex;gap:4px;"><button type="button" class="sai-btn" id="cvs-zin">➕</button><button type="button" class="sai-btn" id="cvs-zout">➖</button><button type="button" class="sai-btn" id="cvs-z1">100%</button></div>' +
+        '</div>' +
+        '<div style="font-size:12px;color:#9ca3af;margin:6px 0;">Колёсико мыши — зум • Зажать и тянуть — сдвиг поля • 1 пиксель раз в 5 мин:</div>' +
+        '<div class="sai-palette">' + COLORS.map(function(c) { return '<div class="sai-swatch ' + (c===selColor?'active':'') + '" data-c="' + c + '" style="background:' + c + ';"></div>'; }).join('') + '</div>' +
+        '<div class="sai-field-stage" id="cvs-stage" style="background:#111318;"><canvas id="evs-cv" width="512" height="512" style="background:#ffffff;cursor:crosshair;image-rendering:pixelated;transform-origin:center center;"></canvas></div></div>';
+
+      document.querySelectorAll('.sai-swatch').forEach(function(s) {
+        s.onclick = function() { selColor = s.getAttribute('data-c'); renderEventsSafe(); };
+      });
+
+      var cv = document.getElementById('evs-cv');
+      var stage = document.getElementById('cvs-stage');
+      var ctx = cv.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, 512, 512);
+      var grid = S.getJ(keys.grid, {});
+      Object.keys(grid).forEach(function(k) {
+        var xy = k.split('_');
+        ctx.fillStyle = grid[k];
+        ctx.fillRect(parseInt(xy[0],10)*4, parseInt(xy[1],10)*4, 4, 4);
+      });
+
+      var ctrl = setupInteractiveBoard(stage, cv, 'canvas', function(gx, gy) {
+        var u = S.getUser();
+        if (!u) { S.toast('Войдите в аккаунт для рисования'); return; }
+        if (!isTest) {
+          var last = parseInt(localStorage.getItem('sai_px_cd_' + u.id) || '0', 10);
+          var left = 300000 - (Date.now() - last);
+          if (left > 0) { S.toast('⏳ Подождите ещё ' + Math.ceil(left/1000) + ' сек.'); return; }
+        }
+        var g2 = S.getJ(keys.grid, {});
+        g2[gx + '_' + gy] = selColor;
+        S.setJ(keys.grid, g2);
+        recordStep(keys.tl, gx, gy, selColor);
+        if (!isTest) {
+          localStorage.setItem('sai_px_cd_' + u.id, String(Date.now()));
+          var pxCnt = parseInt(localStorage.getItem('sai_px_cnt_' + u.id) || '0', 10) + 1;
+          localStorage.setItem('sai_px_cnt_' + u.id, String(pxCnt));
+          checkAndGrantAchievements();
+        }
+        ctx.fillStyle = selColor;
+        ctx.fillRect(gx*4, gy*4, 4, 4);
+      });
+
+      document.getElementById('cvs-zin').onclick = ctrl.zoomIn;
+      document.getElementById('cvs-zout').onclick = ctrl.zoomOut;
+      document.getElementById('cvs-z1').onclick = ctrl.reset;
+
+    } else if (ev.type === 'infection') {
+      var u = S.getUser();
+      var infPlayers = S.getJ(keys.players, {});
+      var myProf = u ? infPlayers[u.id] : null;
+      var infGrid = S.getJ(keys.grid, {});
+
+      var setupHtml = '';
+      if (!u) {
+        setupHtml = '<div style="color:#fbbf24;font-size:12.5px;margin-bottom:8px;">Войдите в аккаунт, чтобы выбрать цвет очага и участвовать в заражении.</div>';
+      } else if (!myProf || !myProf.color) {
+        setupHtml = '<div style="background:#0b0d12;padding:10px;border-radius:8px;margin-bottom:10px;">' +
+          '<strong style="font-size:12.5px;color:#fff;display:block;margin-bottom:6px;">1. Выберите цвет вашего заражения (закрепляется на весь ивент):</strong>' +
+          '<div class="sai-palette">' + INF_COLORS.map(function(c) {
+            return '<div class="sai-swatch js-infs-pick" data-c="' + c + '" style="background:' + c + ';"></div>';
+          }).join('') + '</div></div>';
+      } else if (!myProf.started) {
+        setupHtml = '<div style="background:#0b0d12;padding:10px;border-radius:8px;margin-bottom:10px;display:flex;align-items:center;gap:10px;">' +
+          '<span style="width:18px;height:18px;border-radius:4px;background:' + myProf.color + ';display:inline-block;flex-shrink:0;"></span>' +
+          '<span style="font-size:12.5px;color:#a7f3d0;">Цвет выбран! Кликните в <strong>любую клетку</strong> поля, чтобы поставить стартовый очаг (переставить его потом нельзя!).</span></div>';
+      } else {
+        setupHtml = '<div style="background:#0b0d12;padding:10px;border-radius:8px;margin-bottom:10px;display:flex;align-items:center;gap:8px;">' +
+          '<span style="width:16px;height:16px;border-radius:4px;background:' + myProf.color + ';display:inline-block;flex-shrink:0;"></span>' +
+          '<span style="font-size:12.5px;">Ваш цвет • Колёсико мыши — зум • Раз в 10 минут ставьте клетку <strong>впритык</strong> к своему цвету.</span></div>';
+      }
+
+      body.innerHTML = adminPanel + '<div class="sai-card">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">' +
+          '<strong>☣️ Заражение Территорий (128×128)' + testTag + '</strong>' +
+          '<div style="display:flex;gap:4px;"><button type="button" class="sai-btn" id="infs-zin">➕</button><button type="button" class="sai-btn" id="infs-zout">➖</button><button type="button" class="sai-btn" id="infs-z1">100%</button></div>' +
+        '</div>' +
+        setupHtml +
+        '<div class="sai-field-stage" id="infs-stage" style="background:#050608;"><canvas id="evs-inf-cv" width="512" height="512" style="background:#090b10;border:1px solid #1f2430;cursor:crosshair;image-rendering:pixelated;transform-origin:center center;"></canvas></div></div>';
+
+      document.querySelectorAll('.js-infs-pick').forEach(function(s) {
+        s.onclick = function() {
+          var c = s.getAttribute('data-c');
+          var pl = S.getJ(keys.players, {});
+          pl[u.id] = { color: c, started: false };
+          S.setJ(keys.players, pl);
+          renderEventsSafe();
+        };
+      });
+
+      var icv = document.getElementById('evs-inf-cv');
+      var istage = document.getElementById('infs-stage');
+      var ictx = icv.getContext('2d');
+      ictx.fillStyle = '#090b10';
+      ictx.fillRect(0, 0, 512, 512);
+      Object.keys(infGrid).forEach(function(k) {
+        var xy = k.split('_');
+        ictx.fillStyle = infGrid[k];
+        ictx.fillRect(parseInt(xy[0],10)*4, parseInt(xy[1],10)*4, 4, 4);
+      });
+
+      var ictrl = setupInteractiveBoard(istage, icv, 'infection', function(gx, gy) {
+        if (!u) { S.toast('Войдите в аккаунт'); return; }
+        var pl = S.getJ(keys.players, {});
+        var me = pl[u.id];
+        if (!me || !me.color) { S.toast('Сначала выберите цвет заражения выше!'); return; }
+
+        if (me.started && !isTest) {
+          var last = parseInt(localStorage.getItem('sai_inf_cd_' + u.id) || '0', 10);
+          var left = 600000 - (Date.now() - last);
+          if (left > 0) {
+            var m = Math.floor(left / 60000);
+            var s = Math.ceil((left % 60000) / 1000);
+            S.toast('⏳ Перезарядка заражения: ' + m + ' мин. ' + s + ' сек.');
+            return;
+          }
+        }
+
+        var gCur = S.getJ(keys.grid, {});
+        var cellKey = gx + '_' + gy;
+
+        if (gCur[cellKey] === me.color) {
+          S.toast('Эта клетка уже заражена вашим цветом');
+          return;
+        }
+
+        if (me.started) {
+          if (!hasAdjacentSameColor(gCur, gx, gy, me.color)) {
+            S.toast('⚠️ Ставить клетку можно только впритык к клетке вашего цвета!');
+            return;
+          }
+        } else {
+          me.started = true;
+          pl[u.id] = me;
+          S.setJ(keys.players, pl);
+          renderEventsSafe();
+        }
+
+        gCur[cellKey] = me.color;
+        S.setJ(keys.grid, gCur);
+        recordStep(keys.tl, gx, gy, me.color);
+        if (!isTest) localStorage.setItem('sai_inf_cd_' + u.id, String(Date.now()));
+        ictx.fillStyle = me.color;
+        ictx.fillRect(gx*4, gy*4, 4, 4);
+      });
+
+      document.getElementById('infs-zin').onclick = ictrl.zoomIn;
+      document.getElementById('infs-zout').onclick = ictrl.zoomOut;
+      document.getElementById('infs-z1').onclick = ictrl.reset;
+    }
+
+    bindEvSafeAdmin();
+  }
+
+  function bindEvSafeAdmin() {
+    var S = window.SAI;
+    document.querySelectorAll('.js-evs-start').forEach(function(b) {
+      b.onclick = function() {
+        var m = b.getAttribute('data-m');
+        if (m === 'test') clearTestData();
+        S.setJ('sai_active_event', { type: b.getAttribute('data-t'), mode: m });
+        renderEventsSafe();
+      };
+    });
+    document.querySelectorAll('.js-evs-tl').forEach(function(b) {
+      b.onclick = function() {
+        var curEv = S.getJ('sai_active_event', null);
+        var useTest = curEv && curEv.mode === 'test';
+        exportTimelapseVideo(b.getAttribute('data-t'), useTest);
+      };
+    });
+  }
+
+  document.getElementById('ev-safe-close').onclick = function() {
+    document.getElementById('ov-events-safe').classList.remove('open');
+  };
+
+  document.getElementById('ev-safe-stop').onclick = function() {
+    var S = window.SAI;
+    var curEv = S ? S.getJ('sai_active_event', null) : null;
+    localStorage.removeItem('sai_active_event');
+    if (curEv) {
+      var wasTest = curEv.mode === 'test';
+      if (confirm('Ивент завершён! Сохранить ускоренное видео (таймлапс) перед закрытием?')) {
+        exportTimelapseVideo(curEv.type, wasTest);
+      }
+      if (wasTest) {
+        setTimeout(clearTestData, 1500);
+        if (S) S.toast('🧹 Тестовое поле очищено!');
+      }
+    }
+    renderEventsSafe();
+  };
+
+  // Открытие ивентов по клику на любую кнопку ивентов в шапке
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('[data-open="events"]');
+    if (!btn && e.target.textContent && e.target.textContent.indexOf('Ивенты') !== -1 && e.target.closest('button')) {
+      btn = e.target.closest('button');
+    }
+    if (btn) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      document.querySelectorAll('.sai-full-overlay').forEach(function(el) { el.classList.remove('open'); });
+      if (window.SAI && window.SAI.closeAll) window.SAI.closeAll();
+      document.getElementById('ov-events-safe').classList.add('open');
+      renderEventsSafe();
+    }
+  }, true);
+
+  function injectProfileAchievements() {
+    var S = window.SAI;
+    if (!S) return;
+    var dr = document.getElementById('sai-drawer');
+    var titleEl = document.getElementById('sai-drawer-title');
+    var bodyEl = document.getElementById('sai-drawer-body');
+    if (!dr || !dr.classList.contains('open') || !titleEl || !bodyEl) return;
+    if (titleEl.textContent.indexOf('Мой профиль') === -1) return;
+    if (document.getElementById('sai-prof-ach-block')) return;
+
+    var u = S.getUser();
+    if (!u) return;
+    checkAndGrantAchievements();
+    var unlocked = S.getJ('sai_secret_achs_' + u.id, {});
+    var st = getUserStats(u);
+    var doneCnt = Object.keys(unlocked).length;
+
+    var wrap = document.createElement('div');
+    wrap.id = 'sai-prof-ach-block';
+    wrap.style.marginTop = '12px';
+
+    var listHtml = SECRET_ACHS.map(function(a) {
+      var rec = unlocked[a.id];
+      if (rec) {
+        return '<div class="sai-ach-item done"><span style="font-size:22px;">' + a.icon + '</span><div><strong style="font-size:13px;color:#fbbf24;">' + a.title + '</strong><div style="font-size:11.5px;color:#d1d5db;">' + a.desc + '</div><div style="font-size:10.5px;color:#9ca3af;">Получено: ' + rec.date + '</div></div></div>';
+      }
+      return '<div class="sai-ach-item locked"><span style="font-size:20px;">🔒</span><div><strong style="font-size:13px;color:#9ca3af;">Скрытое достижение</strong><div style="font-size:11px;color:#6b7280;">Условие неизвестно — откроется само</div></div></div>';
+    }).join('');
+
+    wrap.innerHTML = '<div class="sai-card"><div style="display:flex;justify-content:space-between;align-items:center;"><strong>🏆 Достижения (' + doneCnt + ' / ' + SECRET_ACHS.length + ')</strong><span style="font-size:11px;color:#9ca3af;">⏱ ' + fmtTime(st.sec) + '</span></div>' +
+      '<div class="sai-ach-grid">' + listHtml + '</div></div>';
+    bodyEl.appendChild(wrap);
+  }
+
+  function injectStatsAchievements() {
+    var S = window.SAI;
+    if (!S || !S.isCreator()) return;
+    var ov = document.getElementById('ov-stats');
+    var stBody = document.getElementById('st-body');
+    if (!ov || !ov.classList.contains('open') || !stBody) return;
+    if (document.getElementById('sai-stats-ach-block')) return;
+
+    checkAndGrantAchievements();
+    var accs = Object.values(S.getJ('sai_accounts', {}));
+    var totalUnlocked = 0;
+    var byAch = {};
+    SECRET_ACHS.forEach(function(a) { byAch[a.id] = 0; });
+
+    var rows = accs.map(function(a) {
+      var uMap = S.getJ('sai_secret_achs_' + a.id, {});
+      var keys = Object.keys(uMap);
+      totalUnlocked += keys.length;
+      keys.forEach(function(k) { if (byAch[k] !== undefined) byAch[k]++; });
+      var icons = keys.map(function(k) {
+        var obj = SECRET_ACHS.find(function(x) { return x.id === k; });
+        return obj ? obj.icon : '';
+      }).join(' ');
+      var sec = parseInt(localStorage.getItem('sai_time_sec_' + a.id) || '0', 10);
+      return '<tr><td><strong>' + a.username + '</strong></td><td>' + keys.length + ' / ' + SECRET_ACHS.length + '</td><td>' + (icons || '—') + '</td><td>' + fmtTime(sec) + '</td></tr>';
+    }).join('');
+
+    var summaryList = SECRET_ACHS.map(function(a) {
+      return '<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #1f2430;font-size:12px;"><span>' + a.icon + ' ' + a.title + ' <small style="color:#6b7280;">(' + a.desc + ')</small></span><strong>' + byAch[a.id] + ' чел.</strong></div>';
+    }).join('');
+
+    var block = document.createElement('div');
+    block.id = 'sai-stats-ach-block';
+    block.style.marginTop = '10px';
+    block.innerHTML =
+      '<div class="sai-card"><strong>🏆 Статистика по ачивкам (всего получено: ' + totalUnlocked + '):</strong>' +
+        '<div style="margin-top:8px;">' + summaryList + '</div>' +
+      '</div>' +
+      '<div class="sai-card" style="overflow-x:auto;"><strong>🎖 Прогресс игроков по ачивкам и времени на сайте:</strong>' +
+        '<table class="sai-tbl" style="margin-top:8px;"><thead><tr><th>Игрок</th><th>Открыто</th><th>Значки</th><th>Время на сайте</th></tr></thead><tbody>' +
+        (rows || '<tr><td colspan="4">Нет игроков</td></tr>') +
+        '</tbody></table></div>';
+
+    stBody.appendChild(block);
+  }
+
+  setInterval(function() {
+    injectProfileAchievements();
+    injectStatsAchievements();
+  }, 400);
+})();
+</script>
 </body>
 </html>
