@@ -2303,5 +2303,332 @@
   }, true);
 })();
 </script>
+<!-- ==================== [БЛОК 5: РАСШИРЕННАЯ КОНСОЛЬ КОМАНД СОЗДАТЕЛЯ] ==================== -->
+<script>
+(function() {
+  var extraLogs = [];
+
+  function pushLog(msg) {
+    var t = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    extraLogs.push('[' + t + '] ' + msg);
+    if (extraLogs.length > 80) extraLogs.shift();
+  }
+
+  function findAccount(S, query) {
+    var q = query.toLowerCase().replace('@', '').trim();
+    var accs = S.getJ('sai_accounts', {});
+    return Object.values(accs).find(function(a) {
+      return a.id === q || a.username.toLowerCase() === q || a.tag.toLowerCase() === q;
+    }) || null;
+  }
+
+  function execExtraCommand(raw) {
+    var S = window.SAI;
+    if (!S || !S.isCreator()) return false;
+    var trimmed = raw.trim();
+    var p = trimmed.split(/\s+/);
+    var cmd = p[0].toLowerCase();
+
+    if (cmd === '/help') {
+      pushLog(
+        '=== ПОЛНЫЙ СПРАВОЧНИК КОМАНД КОНСОЛИ ДРЕВА SAI ===' + String.fromCharCode(10) +
+        '📜 ДОГОВОРЫ И ДИПЛОМАТИЯ:' + String.fromCharCode(10) +
+        '  /contract <Ник> | <Название> | <Условия> — назначить личный договор игроку' + String.fromCharCode(10) +
+        '  /contracts [Ник] — показать список всех личных договоров (или конкретного игрока)' + String.fromCharCode(10) +
+        '  /revokecontract <Ник> [часть_названия] — расторгнуть и удалить договор с игроком' + String.fromCharCode(10) +
+        '  /unsign <Ник> [часть_названия] — аннулировать подпись игрока (оставить договор висеть)' + String.fromCharCode(10) +
+        '  /treaty <Клан> | <Условия> — опубликовать договор с организацией/кланом' + String.fromCharCode(10) +
+        '  /treaties — список всех договоров с организациями' + String.fromCharCode(10) +
+        '  /deltreaty <часть_названия_клана> — разорвать и удалить договор с организацией' + String.fromCharCode(10) +
+        '  /treatystatus <Клан> | <Новый статус> — сменить статус пакта (Активен / Нейтралитет / Нарушен)' + String.fromCharCode(10) +
+        '👥 УПРАВЛЕНИЕ ИГРОКАМИ И ЗВАНИЯМИ:' + String.fromCharCode(10) +
+        '  /users — список всех зарегистрированных аккаунтов, их званий и статусов' + String.fromCharCode(10) +
+        '  /rank <Ник> <Звание> — выдать звание игроку' + String.fromCharCode(10) +
+        '  /delrank <Ник> — снять особое звание (вернуть стандартное «Участник»)' + String.fromCharCode(10) +
+        '  /mute <Ник> <минуты|0> [причина] — замутить игрока в чатах (0 = навсегда)' + String.fromCharCode(10) +
+        '  /unmute <Ник> — снять мут с игрока' + String.fromCharCode(10) +
+        '  /resetpass <Ник> <НовыйПароль> — принудительно сменить пароль игроку' + String.fromCharCode(10) +
+        '  /deluser <Ник> — полностью удалить аккаунт игрока из системы' + String.fromCharCode(10) +
+        '💬 УПРАВЛЕНИЕ ЧАТАМИ:' + String.fromCharCode(10) +
+        '  /chats — список всех каналов, участников и текущих таймеров' + String.fromCharCode(10) +
+        '  /chatcreate <id> <Название> — создать закрытый чат подразделения' + String.fromCharCode(10) +
+        '  /chatadd <id> <Ник> — добавить игрока в закрытый чат' + String.fromCharCode(10) +
+        '  /chatkick <id> <Ник> — исключить игрока из закрытого чата' + String.fromCharCode(10) +
+        '  /chatdel <id> — полностью удалить закрытый чат' + String.fromCharCode(10) +
+        '  /chatclear <id|general> — очистить все сообщения в чате' + String.fromCharCode(10) +
+        '  /slowmode <id|general> <секунды> — установить задержку между сообщениями' + String.fromCharCode(10) +
+        '  /chatlock <id|general> <on|off> — закрыть/открыть чат на замок (пишет только Создатель)' + String.fromCharCode(10) +
+        '  /announce <id|general> <Текст> — отправить системное объявление от имени Древа' + String.fromCharCode(10) +
+        '🌳 ДРЕВО И ИВЕНТЫ:' + String.fromCharCode(10) +
+        '  /treeremove <Ник> — убрать карточку игрока с графа Древа Sai' + String.fromCharCode(10) +
+        '  /eventstop — экстренно остановить текущий ивент' + String.fromCharCode(10) +
+        '  /clear — очистить окно терминала'
+      );
+      return true;
+    }
+
+    if (cmd === '/clear') {
+      extraLogs = ['Терминал очищен. Введите /help для списка команд.'];
+      return true;
+    }
+
+    // 1. Расторжение и удаление личного договора с игроком
+    if (cmd === '/revokecontract' || cmd === '/delcontract') {
+      if (p.length < 2) { pushLog('⚠️ Формат: /revokecontract <Ник> [часть_названия]'); return true; }
+      var targetQ = p[1].toLowerCase().replace('@', '');
+      var acc = findAccount(S, targetQ);
+      var titlePart = p.slice(2).join(' ').toLowerCase();
+      var list = S.getJ('sai_custom_contracts', []);
+      var removed = [];
+      var kept = list.filter(function(c) {
+        var matchUser = c.target === targetQ || (acc && (c.target === acc.username.toLowerCase() || c.target === acc.tag.toLowerCase() || c.target === acc.id));
+        var matchTitle = !titlePart || c.title.toLowerCase().indexOf(titlePart) !== -1;
+        if (matchUser && matchTitle) { removed.push(c); return false; }
+        return true;
+      });
+      if (!removed.length) {
+        pushLog('❌ Договоры для «' + p[1] + '» не найдены.');
+      } else {
+        S.setJ('sai_custom_contracts', kept);
+        if (acc) {
+          var sMap = S.getJ('sai_contracts_' + acc.id, {});
+          removed.forEach(function(r) { delete sMap[r.id]; });
+          S.setJ('sai_contracts_' + acc.id, sMap);
+        }
+        pushLog('✂️ Расторгнуто и удалено договоров (' + removed.length + ' шт.) для ' + p[1] + ': ' + removed.map(function(x){return x.title;}).join(', '));
+      }
+      return true;
+    }
+
+    // 2. Аннулирование подписи игрока без удаления самого документа
+    if (cmd === '/unsign') {
+      if (p.length < 2) { pushLog('⚠️ Формат: /unsign <Ник> [часть_названия]'); return true; }
+      var accU = findAccount(S, p[1]);
+      if (!accU) { pushLog('❌ Игрок «' + p[1] + '» не найден.'); return true; }
+      var tPart = p.slice(2).join(' ').toLowerCase();
+      var sMapU = S.getJ('sai_contracts_' + accU.id, {});
+      var allC = S.getJ('sai_custom_contracts', []);
+      var cntU = 0;
+      Object.keys(sMapU).forEach(function(cid) {
+        var cObj = allC.find(function(x) { return x.id === cid; });
+        if (!tPart || (cObj && cObj.title.toLowerCase().indexOf(tPart) !== -1)) {
+          delete sMapU[cid]; cntU++;
+        }
+      });
+      S.setJ('sai_contracts_' + accU.id, sMapU);
+      pushLog(cntU ? ('↩️ Аннулировано подписей (' + cntU + ') у игрока ' + accU.username) : '⚠️ Подписанных договоров не найдено.');
+      return true;
+    }
+
+    // 3. Список личных договоров
+    if (cmd === '/contracts') {
+      var filterU = p[1] ? p[1].toLowerCase().replace('@', '') : '';
+      var allC2 = S.getJ('sai_custom_contracts', []);
+      var resC = filterU ? allC2.filter(function(c) { return c.target.indexOf(filterU) !== -1; }) : allC2;
+      if (!resC.length) { pushLog('📜 Личных договоров нет.'); return true; }
+      pushLog('📜 Личные договоры (' + resC.length + '):' + String.fromCharCode(10) + resC.map(function(c, i) {
+        return '  ' + (i+1) + '. [' + c.target + '] «' + c.title + '» — ' + c.desc;
+      }).join(String.fromCharCode(10)));
+      return true;
+    }
+
+    // 4. Удаление договора с организацией / кланом
+    if (cmd === '/deltreaty' || cmd === '/breaktreaty') {
+      if (p.length < 2) { pushLog('⚠️ Формат: /deltreaty <часть_названия_организации>'); return true; }
+      var orgQ = p.slice(1).join(' ').toLowerCase();
+      var tList = S.getJ('sai_custom_treaties', []);
+      var delT = [];
+      var keptT = tList.filter(function(t) {
+        if (t.partner.toLowerCase().indexOf(orgQ) !== -1) { delT.push(t.partner); return false; }
+        return true;
+      });
+      if (!delT.length) {
+        pushLog('❌ Договор с организацией «' + p.slice(1).join(' ') + '» не найден.');
+      } else {
+        S.setJ('sai_custom_treaties', keptT);
+        pushLog('🔥 Разорван и удалён договор с организацией: ' + delT.join(', '));
+      }
+      return true;
+    }
+
+    // 5. Изменение статуса пакта с организацией
+    if (cmd === '/treatystatus') {
+      var seg = trimmed.slice(13).split('|');
+      if (seg.length < 2) { pushLog('⚠️ Формат: /treatystatus <Клан> | <Новый статус>'); return true; }
+      var oq = seg[0].trim().toLowerCase(), nst = seg[1].trim();
+      var tl2 = S.getJ('sai_custom_treaties', []);
+      var hit = 0;
+      tl2.forEach(function(t) { if (t.partner.toLowerCase().indexOf(oq) !== -1) { t.statusText = nst; hit++; } });
+      S.setJ('sai_custom_treaties', tl2);
+      pushLog(hit ? ('🤝 Статус договора обновлён на «' + nst + '»') : '❌ Организация не найдена.');
+      return true;
+    }
+
+    // 6. Список всех клановых договоров
+    if (cmd === '/treaties') {
+      var tl3 = S.getJ('sai_custom_treaties', []);
+      if (!tl3.length) { pushLog('🤝 Договоров с организациями пока нет.'); return true; }
+      pushLog('🤝 Договоры Древа (' + tl3.length + '):' + String.fromCharCode(10) + tl3.map(function(t, i) {
+        return '  ' + (i+1) + '. ' + t.partner + ' [' + (t.statusText || 'Активен') + '] (' + t.date + ') — ' + t.terms;
+      }).join(String.fromCharCode(10)));
+      return true;
+    }
+
+    // 7. Список всех игроков
+    if (cmd === '/users') {
+      var accs = Object.values(S.getJ('sai_accounts', {}));
+      if (!accs.length) { pushLog('👥 Зарегистрированных игроков пока нет.'); return true; }
+      var mutes = S.getJ('sai_user_mutes', {});
+      pushLog('👥 Игроки Древа (' + accs.length + '):' + String.fromCharCode(10) + accs.map(function(a, i) {
+        var m = mutes[a.id] || mutes[a.tag.toLowerCase()] || mutes[a.username.toLowerCase()];
+        return '  ' + (i+1) + '. ' + a.username + ' (@' + a.tag + ') | Звание: ' + S.getRank(a) + (m ? ' [🔇 МУТ]' : '');
+      }).join(String.fromCharCode(10)));
+      return true;
+    }
+
+    // 8. Снятие звания
+    if (cmd === '/delrank') {
+      if (p.length < 2) { pushLog('⚠️ Формат: /delrank <Ник>'); return true; }
+      var rks = S.getJ('sai_user_ranks', {});
+      var k = p[1].toLowerCase().replace('@', '');
+      var aR = findAccount(S, k);
+      delete rks[k];
+      if (aR) { delete rks[aR.id]; delete rks[aR.username.toLowerCase()]; delete rks[aR.tag.toLowerCase()]; }
+      S.setJ('sai_user_ranks', rks);
+      pushLog('🎖 Особое звание снято с игрока ' + p[1]);
+      return true;
+    }
+
+    // 9. Список чатов, кик из чата, очистка, замок и объявление
+    if (cmd === '/chats') {
+      var chs = S.getJ('sai_channels', {});
+      var cfgs = S.getJ('sai_chat_settings', {});
+      var lines = ['  • general (Общий чат) — сообщений: ' + S.getJ('sai_chat_general', []).length + ', таймер: ' + ((cfgs.general && cfgs.general.slowmode) || 0) + 'с'];
+      Object.keys(chs).forEach(function(id) {
+        lines.push('  • ' + id + ' (' + chs[id].name + ') — участников: ' + (chs[id].members || []).length + ', таймер: ' + ((cfgs[id] && cfgs[id].slowmode) || 0) + 'с');
+      });
+      pushLog('💬 Каналы Древа:' + String.fromCharCode(10) + lines.join(String.fromCharCode(10)));
+      return true;
+    }
+
+    if (cmd === '/chatkick') {
+      if (p.length < 3) { pushLog('⚠️ Формат: /chatkick <id_чата> <Ник>'); return true; }
+      var cidK = p[1].toLowerCase(), uK = p[2].toLowerCase().replace('@', '');
+      var chsK = S.getJ('sai_channels', {});
+      if (!chsK[cidK]) { pushLog('❌ Чат «' + cidK + '» не найден.'); return true; }
+      chsK[cidK].members = (chsK[cidK].members || []).filter(function(x) { return x.toLowerCase() !== uK; });
+      S.setJ('sai_channels', chsK);
+      pushLog('🚪 Игрок ' + p[2] + ' исключён из чата ' + cidK);
+      return true;
+    }
+
+    if (cmd === '/chatclear') {
+      if (p.length < 2) { pushLog('⚠️ Формат: /chatclear <id|general>'); return true; }
+      var cidC = p[1].toLowerCase();
+      S.setJ('sai_chat_' + cidC, []);
+      pushLog('🧹 Все сообщения в чате «' + cidC + '» очищены.');
+      return true;
+    }
+
+    if (cmd === '/chatlock') {
+      if (p.length < 3) { pushLog('⚠️ Формат: /chatlock <id|general> <on|off>'); return true; }
+      var cidL = p[1].toLowerCase(), stL = p[2].toLowerCase() === 'on';
+      var allCfg = S.getJ('sai_chat_settings', {});
+      allCfg[cidL] = Object.assign({ slowmode: 0, maxLen: 0, locked: false, noFiles: false }, allCfg[cidL] || {}, { locked: stL });
+      S.setJ('sai_chat_settings', allCfg);
+      pushLog(stL ? ('🔒 Чат «' + cidL + '» закрыт на замок.') : ('🔓 Чат «' + cidL + '» открыт для участников.'));
+      return true;
+    }
+
+    if (cmd === '/announce') {
+      if (p.length < 3) { pushLog('⚠️ Формат: /announce <id|general> <Текст объявления>'); return true; }
+      var cidA = p[1].toLowerCase(), msgA = p.slice(2).join(' ');
+      var uMe = S.getUser();
+      var msgsA = S.getJ('sai_chat_' + cidA, []);
+      msgsA.push({
+        authorId: uMe ? uMe.id : 'root_sai',
+        author: '📢 ДРЕВО SAI (Объявление)',
+        avatar: 'https://sai-963.github.io/drevo_sai/base.jpg',
+        rank: '👑 Официальное сообщение',
+        text: msgA,
+        time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+      });
+      S.setJ('sai_chat_' + cidA, msgsA);
+      pushLog('📢 Объявление отправлено в чат «' + cidA + '».');
+      return true;
+    }
+
+    // 10. Удаление игрока из графа Древа и остановка ивента
+    if (cmd === '/treeremove') {
+      if (p.length < 2) { pushLog('⚠️ Формат: /treeremove <Ник>'); return true; }
+      var nQ = p.slice(1).join(' ').toLowerCase().replace('@', '');
+      var gr = S.getJ('sai_tree_graph_v1', { nodes: [], edges: [] });
+      var targetNode = (gr.nodes || []).find(function(n) { return n.id !== 'root_sai' && n.nick.toLowerCase() === nQ; });
+      if (!targetNode) { pushLog('❌ Участник «' + p.slice(1).join(' ') + '» не найден на ветвях Древа.'); return true; }
+      gr.nodes = gr.nodes.filter(function(n) { return n.id !== targetNode.id; });
+      gr.edges = gr.edges.filter(function(e) { return e.from !== targetNode.id && e.to !== targetNode.id; });
+      S.setJ('sai_tree_graph_v1', gr);
+      pushLog('🌳 Участник ' + targetNode.nick + ' удалён с графа Древа Sai.');
+      return true;
+    }
+
+    if (cmd === '/eventstop') {
+      localStorage.removeItem('sai_active_event');
+      pushLog('⏹ Активный ивент остановлен.');
+      return true;
+    }
+
+    return false;
+  }
+
+  function syncTerminalOutput() {
+    var out = document.getElementById('con-out');
+    if (!out || !extraLogs.length) return;
+    out.textContent = extraLogs.join(String.fromCharCode(10));
+    out.scrollTop = out.scrollHeight;
+  }
+
+  // Перехватываем ввод команд в Консоли Создателя
+  document.addEventListener('click', function(e) {
+    if (e.target && e.target.id === 'con-run') {
+      var inp = document.getElementById('con-in');
+      if (inp && inp.value.trim()) {
+        var val = inp.value.trim();
+        if (execExtraCommand(val)) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          inp.value = '';
+          syncTerminalOutput();
+        } else {
+          pushLog('▶ Выполнено: ' + val);
+          setTimeout(syncTerminalOutput, 30);
+        }
+      }
+    }
+  }, true);
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && e.target && e.target.id === 'con-in') {
+      var val = e.target.value.trim();
+      if (val) {
+        if (execExtraCommand(val)) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          e.target.value = '';
+          syncTerminalOutput();
+        } else {
+          pushLog('▶ Выполнено: ' + val);
+          setTimeout(syncTerminalOutput, 30);
+        }
+      }
+    }
+  }, true);
+
+  setInterval(function() {
+    var ov = document.getElementById('ov-console');
+    if (ov && ov.classList.contains('open')) syncTerminalOutput();
+  }, 250);
+})();
+</script>
 </body>
 </html>
