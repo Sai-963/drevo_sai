@@ -2303,10 +2303,11 @@
   }, true);
 })();
 </script>
-<!-- ==================== [БЛОК 5: РАСШИРЕННАЯ КОНСОЛЬ КОМАНД СОЗДАТЕЛЯ] ==================== -->
+<!-- ==================== [БЛОК 5: РАСШИРЕННАЯ КОНСОЛЬ КОМАНД СОЗДАТЕЛЯ (С ИСПРАВЛЕННОЙ ПРОКРУТКОЙ)] ==================== -->
 <script>
 (function() {
   var extraLogs = [];
+  var lastLogLen = 0;
 
   function pushLog(msg) {
     var t = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -2369,10 +2370,10 @@
 
     if (cmd === '/clear') {
       extraLogs = ['Терминал очищен. Введите /help для списка команд.'];
+      lastLogLen = 0;
       return true;
     }
 
-    // 1. Расторжение и удаление личного договора с игроком
     if (cmd === '/revokecontract' || cmd === '/delcontract') {
       if (p.length < 2) { pushLog('⚠️ Формат: /revokecontract <Ник> [часть_названия]'); return true; }
       var targetQ = p[1].toLowerCase().replace('@', '');
@@ -2400,7 +2401,6 @@
       return true;
     }
 
-    // 2. Аннулирование подписи игрока без удаления самого документа
     if (cmd === '/unsign') {
       if (p.length < 2) { pushLog('⚠️ Формат: /unsign <Ник> [часть_названия]'); return true; }
       var accU = findAccount(S, p[1]);
@@ -2420,7 +2420,6 @@
       return true;
     }
 
-    // 3. Список личных договоров
     if (cmd === '/contracts') {
       var filterU = p[1] ? p[1].toLowerCase().replace('@', '') : '';
       var allC2 = S.getJ('sai_custom_contracts', []);
@@ -2432,7 +2431,6 @@
       return true;
     }
 
-    // 4. Удаление договора с организацией / кланом
     if (cmd === '/deltreaty' || cmd === '/breaktreaty') {
       if (p.length < 2) { pushLog('⚠️ Формат: /deltreaty <часть_названия_организации>'); return true; }
       var orgQ = p.slice(1).join(' ').toLowerCase();
@@ -2451,7 +2449,6 @@
       return true;
     }
 
-    // 5. Изменение статуса пакта с организацией
     if (cmd === '/treatystatus') {
       var seg = trimmed.slice(13).split('|');
       if (seg.length < 2) { pushLog('⚠️ Формат: /treatystatus <Клан> | <Новый статус>'); return true; }
@@ -2464,7 +2461,6 @@
       return true;
     }
 
-    // 6. Список всех клановых договоров
     if (cmd === '/treaties') {
       var tl3 = S.getJ('sai_custom_treaties', []);
       if (!tl3.length) { pushLog('🤝 Договоров с организациями пока нет.'); return true; }
@@ -2474,7 +2470,6 @@
       return true;
     }
 
-    // 7. Список всех игроков
     if (cmd === '/users') {
       var accs = Object.values(S.getJ('sai_accounts', {}));
       if (!accs.length) { pushLog('👥 Зарегистрированных игроков пока нет.'); return true; }
@@ -2486,7 +2481,6 @@
       return true;
     }
 
-    // 8. Снятие звания
     if (cmd === '/delrank') {
       if (p.length < 2) { pushLog('⚠️ Формат: /delrank <Ник>'); return true; }
       var rks = S.getJ('sai_user_ranks', {});
@@ -2499,7 +2493,6 @@
       return true;
     }
 
-    // 9. Список чатов, кик из чата, очистка, замок и объявление
     if (cmd === '/chats') {
       var chs = S.getJ('sai_channels', {});
       var cfgs = S.getJ('sai_chat_settings', {});
@@ -2558,7 +2551,6 @@
       return true;
     }
 
-    // 10. Удаление игрока из графа Древа и остановка ивента
     if (cmd === '/treeremove') {
       if (p.length < 2) { pushLog('⚠️ Формат: /treeremove <Ник>'); return true; }
       var nQ = p.slice(1).join(' ').toLowerCase().replace('@', '');
@@ -2581,14 +2573,16 @@
     return false;
   }
 
-  function syncTerminalOutput() {
+  function syncTerminalOutput(forceScroll) {
     var out = document.getElementById('con-out');
     if (!out || !extraLogs.length) return;
-    out.textContent = extraLogs.join(String.fromCharCode(10));
-    out.scrollTop = out.scrollHeight;
+    if (forceScroll || extraLogs.length !== lastLogLen) {
+      lastLogLen = extraLogs.length;
+      out.textContent = extraLogs.join(String.fromCharCode(10));
+      out.scrollTop = out.scrollHeight;
+    }
   }
 
-  // Перехватываем ввод команд в Консоли Создателя
   document.addEventListener('click', function(e) {
     if (e.target && e.target.id === 'con-run') {
       var inp = document.getElementById('con-in');
@@ -2598,10 +2592,10 @@
           e.preventDefault();
           e.stopImmediatePropagation();
           inp.value = '';
-          syncTerminalOutput();
+          syncTerminalOutput(true);
         } else {
           pushLog('▶ Выполнено: ' + val);
-          setTimeout(syncTerminalOutput, 30);
+          setTimeout(function() { syncTerminalOutput(true); }, 30);
         }
       }
     }
@@ -2615,10 +2609,10 @@
           e.preventDefault();
           e.stopImmediatePropagation();
           e.target.value = '';
-          syncTerminalOutput();
+          syncTerminalOutput(true);
         } else {
           pushLog('▶ Выполнено: ' + val);
-          setTimeout(syncTerminalOutput, 30);
+          setTimeout(function() { syncTerminalOutput(true); }, 30);
         }
       }
     }
@@ -2626,7 +2620,7 @@
 
   setInterval(function() {
     var ov = document.getElementById('ov-console');
-    if (ov && ov.classList.contains('open')) syncTerminalOutput();
+    if (ov && ov.classList.contains('open')) syncTerminalOutput(false);
   }, 250);
 })();
 </script>
