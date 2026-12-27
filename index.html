@@ -2624,5 +2624,200 @@
   }, 250);
 })();
 </script>
+<!-- ==================== [БЛОК 6: ФИКС СТАТИСТИКИ И ЖИВОГО ОНЛАЙНА] ==================== -->
+<script>
+(function() {
+  var SECRET_ACHS = [
+    { id: 'first_msg', icon: '💬', title: 'Первый голос', desc: 'Отправлено первое сообщение в чатах Древа' },
+    { id: 'msg_100', icon: '🗣️', title: 'Активный собеседник', desc: 'Написано 100 сообщений в чатах' },
+    { id: 'msg_1000', icon: '🔥', title: 'Летописец Древа', desc: 'Написано 1000 сообщений в чатах' },
+    { id: 'time_1h', icon: '⏳', title: 'Свой человек', desc: 'Проведён 1 час на сайте Древа' },
+    { id: 'time_24h', icon: '🕰️', title: 'Хранитель Времени', desc: 'Проведено 24 часа на сайте Древа' },
+    { id: 'contract_1', icon: '✍️', title: 'Слово и печать', desc: 'Подписан первый личный договор' },
+    { id: 'tree_branch', icon: '🌿', title: 'Часть Ствола', desc: 'Получено место на ветви Древа Sai' },
+    { id: 'pixel_10', icon: '🎨', title: 'Художник Полотна', desc: 'Закрашено 10 пикселей на общем полотне' }
+  ];
+
+  function safeJ(k, def) {
+    try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; }
+  }
+  function setSafeJ(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+  }
+
+  var sid = sessionStorage.getItem('sai_sid_v6');
+  if (!sid) {
+    sid = 'sess_' + Math.random().toString(36).slice(2);
+    sessionStorage.setItem('sai_sid_v6', sid);
+  }
+
+  function updateOnlinePulse() {
+    var uid = localStorage.getItem('sai_active_uid');
+    var map = safeJ('sai_online_pulse', {});
+    var now = Date.now();
+    Object.keys(map).forEach(function(k) {
+      if (!map[k] || now - map[k].ts > 60000) delete map[k];
+    });
+    map[uid || sid] = { ts: now, uid: uid || null };
+    setSafeJ('sai_online_pulse', map);
+  }
+  updateOnlinePulse();
+  setInterval(updateOnlinePulse, 10000);
+
+  function fmtDur(sec) {
+    sec = parseInt(sec || '0', 10);
+    return Math.floor(sec / 3600) + ' ч. ' + Math.floor((sec % 3600) / 60) + ' мин.';
+  }
+
+  function renderFullStatsNow() {
+    var ov = document.getElementById('ov-stats');
+    var stBody = document.getElementById('st-body');
+    if (!ov || !stBody) return;
+
+    updateOnlinePulse();
+    var accsMap = safeJ('sai_accounts', {});
+    var accs = Object.values(accsMap);
+    var pulse = safeJ('sai_online_pulse', {});
+    var onlineCount = Math.max(1, Object.keys(pulse).length);
+
+    var chs = safeJ('sai_channels', {});
+    var rooms = ['general'].concat(Object.keys(chs));
+    var totalMsgs = 0, totalChars = 0;
+    var chStats = [], recentMsgs = [];
+
+    rooms.forEach(function(r) {
+      var list = safeJ('sai_chat_' + r, []);
+      var rName = r === 'general' ? 'Общий чат' : (chs[r] ? chs[r].name : r);
+      totalMsgs += list.length;
+      list.forEach(function(m) {
+        totalChars += (m.text || '').length;
+        recentMsgs.push({ room: rName, author: m.author || 'Участник', text: m.text || '[Вложение]', time: m.time || '' });
+      });
+      chStats.push({ name: rName, count: list.length });
+    });
+
+    var gr = safeJ('sai_tree_graph_v1', { nodes: [], edges: [] });
+    var cList = safeJ('sai_custom_contracts', []);
+    var tList = safeJ('sai_custom_treaties', []);
+    var props = safeJ('sai_contract_proposals', []);
+    var rks = safeJ('sai_user_ranks', {});
+
+    var totalSigned = 0, totalAchs = 0;
+    var byAch = {};
+    SECRET_ACHS.forEach(function(a) { byAch[a.id] = 0; });
+
+    var playerRows = accs.map(function(a) {
+      var msgs = 0, chars = 0;
+      rooms.forEach(function(r) {
+        safeJ('sai_chat_' + r, []).forEach(function(m) {
+          if (m.authorId === a.id || m.author === a.username) {
+            msgs++;
+            chars += (m.text || '').length;
+          }
+        });
+      });
+      var sec = parseInt(localStorage.getItem('sai_time_sec_' + a.id) || '0', 10);
+      var cCnt = Object.keys(safeJ('sai_contracts_' + a.id, {})).length;
+      var inTree = (gr.nodes || []).some(function(n) {
+        return n.nick && (n.nick.toLowerCase() === a.username.toLowerCase() || (a.tag && n.nick.toLowerCase() === a.tag.toLowerCase()));
+      });
+      var uAchs = safeJ('sai_secret_achs_' + a.id, {});
+      var aKeys = Object.keys(uAchs);
+      totalSigned += cCnt;
+      totalAchs += aKeys.length;
+      aKeys.forEach(function(k) { if (byAch[k] !== undefined) byAch[k]++; });
+      var icons = aKeys.map(function(k) {
+        var o = SECRET_ACHS.find(function(x) { return x.id === k; });
+        return o ? o.icon : '';
+      }).join(' ');
+
+      var rank = 'Участник';
+      if (a.discordVerifiedEmail && a.discordVerifiedEmail.toLowerCase() === 'sai963369skorpun@gmail.com') {
+        rank = '👑 Создатель Древа';
+      } else {
+        rank = rks[a.id] || (a.tag && rks[a.tag.toLowerCase()]) || rks[a.username.toLowerCase()] || 'Участник';
+      }
+
+      return {
+        acc: a, msgs: msgs, chars: chars, sec: sec, cCnt: cCnt,
+        inTree: inTree, isOn: !!pulse[a.id], aCount: aKeys.length, icons: icons, rank: rank
+      };
+    });
+
+    var topMsgs = playerRows.slice().sort(function(a, b) { return b.msgs - a.msgs; }).slice(0, 5);
+    var avgLen = totalMsgs > 0 ? Math.round(totalChars / totalMsgs) : 0;
+
+    var kpiHtml =
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:12px;">' +
+        '<div style="background:#111520;border:1px solid #243044;border-radius:9px;padding:10px;text-align:center;"><b style="display:block;font-size:18px;color:#34d399;">🟢 ' + onlineCount + '</b><span style="font-size:11px;color:#9ca3af;">В онлайне</span></div>' +
+        '<div style="background:#111520;border:1px solid #243044;border-radius:9px;padding:10px;text-align:center;"><b style="display:block;font-size:18px;color:#60a5fa;">' + accs.length + '</b><span style="font-size:11px;color:#9ca3af;">Зарегистрировано</span></div>' +
+        '<div style="background:#111520;border:1px solid #243044;border-radius:9px;padding:10px;text-align:center;"><b style="display:block;font-size:18px;color:#60a5fa;">' + totalMsgs + '</b><span style="font-size:11px;color:#9ca3af;">Всего сообщений</span></div>' +
+        '<div style="background:#111520;border:1px solid #243044;border-radius:9px;padding:10px;text-align:center;"><b style="display:block;font-size:18px;color:#60a5fa;">' + avgLen + '</b><span style="font-size:11px;color:#9ca3af;">Симв. в среднем</span></div>' +
+        '<div style="background:#111520;border:1px solid #243044;border-radius:9px;padding:10px;text-align:center;"><b style="display:block;font-size:18px;color:#60a5fa;">' + (gr.nodes || []).length + ' / ' + (gr.edges || []).length + '</b><span style="font-size:11px;color:#9ca3af;">Узлов / Веток Древа</span></div>' +
+        '<div style="background:#111520;border:1px solid #243044;border-radius:9px;padding:10px;text-align:center;"><b style="display:block;font-size:18px;color:#60a5fa;">' + totalSigned + ' / ' + cList.length + '</b><span style="font-size:11px;color:#9ca3af;">Подписано договоров</span></div>' +
+        '<div style="background:#111520;border:1px solid #243044;border-radius:9px;padding:10px;text-align:center;"><b style="display:block;font-size:18px;color:#60a5fa;">' + tList.length + ' (' + props.length + ')</b><span style="font-size:11px;color:#9ca3af;">Пактов (Заявок)</span></div>' +
+        '<div style="background:#111520;border:1px solid #243044;border-radius:9px;padding:10px;text-align:center;"><b style="display:block;font-size:18px;color:#fbbf24;">' + totalAchs + '</b><span style="font-size:11px;color:#9ca3af;">Открыто ачивок</span></div>' +
+      '</div>';
+
+    var topHtml =
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin-bottom:10px;">' +
+        '<div class="sai-card"><strong>🏆 Топ-5 игроков по сообщениям:</strong>' +
+          (topMsgs.length ? topMsgs.map(function(p, i) {
+            return '<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #1f2430;font-size:12.5px;"><span>#' + (i+1) + ' <strong>' + p.acc.username + '</strong></span><span>' + p.msgs + ' сообщ. (' + p.chars + ' симв.)</span></div>';
+          }).join('') : '<div style="color:#6b7280;margin-top:6px;">Нет данных</div>') +
+        '</div>' +
+        '<div class="sai-card"><strong>💬 Активность по каналам:</strong>' +
+          chStats.map(function(c) {
+            var pct = totalMsgs > 0 ? Math.round((c.count / totalMsgs) * 100) : 0;
+            return '<div style="margin-top:6px;font-size:12px;"><div style="display:flex;justify-content:space-between;"><span>' + c.name + '</span><strong>' + c.count + ' (' + pct + '%)</strong></div><div style="height:5px;background:#1f2430;border-radius:4px;margin-top:3px;"><div style="height:5px;background:#3b82f6;border-radius:4px;width:' + pct + '%;"></div></div></div>';
+          }).join('') +
+        '</div>' +
+      '</div>';
+
+    var achHtml =
+      '<div class="sai-card"><strong>🎖 Статистика по скрытым ачивкам:</strong><div style="margin-top:6px;">' +
+        SECRET_ACHS.map(function(a) {
+          return '<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #1f2430;font-size:12px;"><span>' + a.icon + ' ' + a.title + ' <small style="color:#6b7280;">(' + a.desc + ')</small></span><strong>' + byAch[a.id] + ' чел.</strong></div>';
+        }).join('') +
+      '</div></div>';
+
+    var tblHtml =
+      '<div class="sai-card" style="overflow-x:auto;"><strong>👥 Полный реестр игроков:</strong>' +
+        '<table class="sai-tbl" style="margin-top:8px;"><thead><tr><th>Онлайн</th><th>Игрок</th><th>Звание</th><th>Сообщ.</th><th>Время</th><th>Договоры</th><th>Древо</th><th>Ачивки</th></tr></thead><tbody>' +
+        (playerRows.length ? playerRows.map(function(p) {
+          return '<tr><td>' + (p.isOn ? '🟢' : '⚫') + '</td><td><strong>' + p.acc.username + '</strong><br><small style="color:#6b7280;">@' + (p.acc.tag || '') + '</small></td><td>' + p.rank + '</td><td>' + p.msgs + '</td><td>' + fmtDur(p.sec) + '</td><td>' + p.cCnt + '</td><td>' + (p.inTree ? '✅' : '—') + '</td><td>' + p.aCount + '/' + SECRET_ACHS.length + ' ' + p.icons + '</td></tr>';
+        }).join('') : '<tr><td colspan="8">Нет зарегистрированных игроков</td></tr>') +
+        '</tbody></table></div>';
+
+    var feedHtml =
+      '<div class="sai-card"><strong>🕒 Последние сообщения во всех чатах:</strong>' +
+        (recentMsgs.slice(-6).reverse().map(function(m) {
+          return '<div style="font-size:12px;padding:4px 0;border-bottom:1px solid #1f2430;"><span style="color:#60a5fa;">[' + m.room + ']</span> <strong>' + m.author + ':</strong> ' + m.text.slice(0, 80) + ' <small style="color:#6b7280;">' + m.time + '</small></div>';
+        }).join('') || '<div style="color:#6b7280;margin-top:6px;">Сообщений пока нет</div>') +
+      '</div>';
+
+    stBody.innerHTML = kpiHtml + topHtml + achHtml + tblHtml + feedHtml;
+  }
+
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('[data-open="stats"]');
+    if (btn) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (window.SAI && window.SAI.closeAll) window.SAI.closeAll();
+      var ov = document.getElementById('ov-stats');
+      if (ov) {
+        ov.classList.add('open');
+        renderFullStatsNow();
+      }
+    }
+  }, true);
+
+  setInterval(function() {
+    var ov = document.getElementById('ov-stats');
+    if (ov && ov.classList.contains('open')) renderFullStatsNow();
+  }, 5000);
+})();
+</script>
 </body>
 </html>
