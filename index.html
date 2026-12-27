@@ -2666,5 +2666,343 @@ window.SAI = (function() {
   setInterval(injectGearAndBanner, 500);
 })();
 </script>
+<!-- === ФИКС ИВЕНТОВ (БЕЗ КЕЙСОВ) + СКРЫТЫЕ АЧИВКИ В ПРОФИЛЕ И СТАТИСТИКЕ === -->
+<style>
+  .sai-ach-grid { display: flex !important; flex-direction: column !important; gap: 8px !important; margin-top: 8px !important; }
+  .sai-ach-item {
+    display: flex !important; align-items: center !important; gap: 10px !important;
+    background: #13161f !important; border: 1px solid #232836 !important;
+    border-radius: 9px !important; padding: 10px !important;
+  }
+  .sai-ach-item.done { border-color: #f59e0b !important; background: rgba(245, 158, 11, 0.08) !important; }
+  .sai-ach-item.locked { opacity: 0.55 !important; }
+</style>
+
+<script>
+(function() {
+  var COLORS = ['#000000','#ffffff','#ef4444','#dc2626','#f97316','#f59e0b','#eab308','#84cc16','#22c55e','#10b981','#14b8a6','#06b6d4','#0ea5e9','#3b82f6','#6366f1','#8b5cf6','#a855f7','#d946ef','#ec4899','#f43f5e','#78350f','#a16207','#4b5563','#9ca3af'];
+  var selColor = '#000000';
+  var cvZoom = 1;
+
+  // Скрытые достижения (условия в карточке до получения не показываются)
+  var SECRET_ACHS = [
+    { id: 'first_msg', icon: '💬', title: 'Первый голос', desc: 'Отправлено первое сообщение в чатах Древа' },
+    { id: 'msg_100', icon: '🗣️', title: 'Активный собеседник', desc: 'Написано 100 сообщений в чатах' },
+    { id: 'msg_1000', icon: '🔥', title: 'Летописец Древа', desc: 'Написано 1000 сообщений в чатах' },
+    { id: 'time_1h', icon: '⏳', title: 'Свой человек', desc: 'Проведён 1 час на сайте Древа' },
+    { id: 'time_24h', icon: '🕰️', title: 'Хранитель Времени', desc: 'Проведено 24 часа на сайте Древа' },
+    { id: 'contract_1', icon: '✍️', title: 'Слово и печать', desc: 'Подписан первый личный договор' },
+    { id: 'tree_branch', icon: '🌿', title: 'Часть Ствола', desc: 'Получено место на ветви Древа Sai' },
+    { id: 'pixel_10', icon: '🎨', title: 'Художник Полотна', desc: 'Закрашено 10 пикселей на общем полотне' }
+  ];
+
+  function getUserStats(u) {
+    var S = window.SAI;
+    if (!S || !u) return { msgs: 0, sec: 0, contracts: 0, inTree: false, pixels: 0 };
+    var chs = S.getJ('sai_channels', {});
+    var rooms = ['general'].concat(Object.keys(chs));
+    var msgs = 0;
+    rooms.forEach(function(r) {
+      var list = S.getJ('sai_chat_' + r, []);
+      list.forEach(function(m) {
+        if (m.authorId === u.id || m.author === u.username) msgs++;
+      });
+    });
+    var sec = parseInt(localStorage.getItem('sai_time_sec_' + u.id) || '0', 10);
+    var contracts = Object.keys(S.getJ('sai_contracts_' + u.id, {})).length;
+    var gr = S.getJ('sai_tree_graph_v1', { nodes: [] });
+    var inTree = (gr.nodes || []).some(function(n) {
+      return n.nick && (n.nick.toLowerCase() === u.username.toLowerCase() || n.nick.toLowerCase() === u.tag.toLowerCase());
+    });
+    var pixels = parseInt(localStorage.getItem('sai_px_cnt_' + u.id) || '0', 10);
+    return { msgs: msgs, sec: sec, contracts: contracts, inTree: inTree, pixels: pixels };
+  }
+
+  function checkAndGrantAchievements() {
+    var S = window.SAI;
+    if (!S) return;
+    var u = S.getUser();
+    if (!u) return;
+
+    var key = 'sai_secret_achs_' + u.id;
+    var unlocked = S.getJ(key, {});
+    var st = getUserStats(u);
+    var changed = false;
+
+    function grant(id) {
+      if (!unlocked[id]) {
+        unlocked[id] = { date: new Date().toLocaleDateString('ru-RU') };
+        changed = true;
+        var obj = SECRET_ACHS.find(function(a) { return a.id === id; });
+        if (obj) S.toast('🏆 Получена скрытая ачивка: ' + obj.title + '!');
+      }
+    }
+
+    if (st.msgs >= 1) grant('first_msg');
+    if (st.msgs >= 100) grant('msg_100');
+    if (st.msgs >= 1000) grant('msg_1000');
+    if (st.sec >= 3600) grant('time_1h');
+    if (st.sec >= 86400) grant('time_24h');
+    if (st.contracts >= 1) grant('contract_1');
+    if (st.inTree) grant('tree_branch');
+    if (st.pixels >= 10) grant('pixel_10');
+
+    if (changed) S.setJ(key, unlocked);
+  }
+
+  // Трекер времени на сайте (каждые 10 секунд когда вкладка открыта)
+  setInterval(function() {
+    var S = window.SAI;
+    if (!S) return;
+    var u = S.getUser();
+    if (!u || document.hidden) return;
+    var k = 'sai_time_sec_' + u.id;
+    var cur = parseInt(localStorage.getItem(k) || '0', 10);
+    localStorage.setItem(k, String(cur + 10));
+    checkAndGrantAchievements();
+  }, 10000);
+
+  function fmtTime(sec) {
+    var h = Math.floor(sec / 3600);
+    var m = Math.floor((sec % 3600) / 60);
+    return h + ' ч. ' + m + ' мин.';
+  }
+
+  // === ВОССТАНОВЛЕННЫЕ ИВЕНТЫ (ПОЛОТНО 128x128 И СЕКТОРЫ 10x10, БЕЗ КЕЙСОВ) ===
+  function renderEventsV4() {
+    var S = window.SAI;
+    if (!S) return;
+    var ev = S.getJ('sai_active_event', null);
+    if (ev && ev.type === 'vault') {
+      localStorage.removeItem('sai_active_event');
+      ev = null;
+    }
+    var cr = S.isCreator();
+    var body = document.getElementById('ev-body');
+    var stopBtn = document.getElementById('ev-stop-btn');
+    if (!body) return;
+    if (stopBtn) stopBtn.style.setProperty('display', (cr && ev) ? 'inline-block' : 'none', 'important');
+
+    var adminPanel = '';
+    if (cr) {
+      adminPanel = '<div class="sai-card"><strong style="color:#fbbf24;display:block;margin-bottom:8px;">👑 Управление ивентами (Создатель):</strong>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">' +
+          '<button type="button" class="sai-btn ok js-ev4-start" data-t="canvas" data-m="public">▶ Полотно 128×128 (Всем)</button>' +
+          '<button type="button" class="sai-btn warn js-ev4-start" data-t="canvas" data-m="test">🧪 Полотно (Тест)</button>' +
+        '</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+          '<button type="button" class="sai-btn ok js-ev4-start" data-t="sectors" data-m="public">▶ Секторы 10×10 (Всем)</button>' +
+          '<button type="button" class="sai-btn warn js-ev4-start" data-t="sectors" data-m="test">🧪 Секторы (Тест)</button>' +
+        '</div></div>';
+    }
+
+    if (!ev || (ev.mode === 'test' && !cr)) {
+      body.innerHTML = adminPanel + '<div class="sai-card" style="text-align:center;padding:36px;color:#9ca3af;">📭 Сейчас активных ивентов нет.</div>';
+      bindEv4Admin();
+      return;
+    }
+
+    var testTag = ev.mode === 'test' ? '<span style="color:#fbbf24;font-size:12px;"> [ТЕСТ — ВИДИТЕ ТОЛЬКО ВЫ]</span>' : '';
+
+    if (ev.type === 'canvas') {
+      body.innerHTML = adminPanel + '<div class="sai-card">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">' +
+          '<strong>🎨 Гигантское Белое Полотно (128×128)' + testTag + '</strong>' +
+          '<div style="display:flex;gap:4px;"><button type="button" class="sai-btn" id="cv4-zin">➕ Зум</button><button type="button" class="sai-btn" id="cv4-zout">➖ Зум</button><button type="button" class="sai-btn" id="cv4-z1">100%</button></div>' +
+        '</div>' +
+        '<div style="font-size:12px;color:#9ca3af;margin:6px 0;">1 пиксель раз в 5 минут (в тесте — без задержки). Палитра 24 цвета:</div>' +
+        '<div class="sai-palette">' + COLORS.map(function(c) { return '<div class="sai-swatch ' + (c===selColor?'active':'') + '" data-c="' + c + '" style="background:' + c + ';"></div>'; }).join('') + '</div>' +
+        '<div style="overflow:auto;max-height:60vh;border:1px solid #374151;background:#111;text-align:center;"><canvas id="ev4-cv" width="512" height="512" style="background:#ffffff;cursor:crosshair;image-rendering:pixelated;transform-origin:top left;transform:scale(' + cvZoom + ');"></canvas></div></div>';
+
+      document.querySelectorAll('.sai-swatch').forEach(function(s) {
+        s.onclick = function() { selColor = s.getAttribute('data-c'); renderEventsV4(); };
+      });
+      document.getElementById('cv4-zin').onclick = function() { cvZoom = Math.min(3, cvZoom + 0.5); renderEventsV4(); };
+      document.getElementById('cv4-zout').onclick = function() { cvZoom = Math.max(0.5, cvZoom - 0.5); renderEventsV4(); };
+      document.getElementById('cv4-z1').onclick = function() { cvZoom = 1; renderEventsV4(); };
+
+      var cv = document.getElementById('ev4-cv');
+      var ctx = cv.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, 512, 512);
+      var grid = S.getJ('sai_pixel_grid_128', {});
+      Object.keys(grid).forEach(function(k) {
+        var xy = k.split('_');
+        ctx.fillStyle = grid[k];
+        ctx.fillRect(parseInt(xy[0],10)*4, parseInt(xy[1],10)*4, 4, 4);
+      });
+
+      cv.onclick = function(e) {
+        var u = S.getUser();
+        if (!u) { S.toast('Войдите в аккаунт для рисования'); return; }
+        if (ev.mode !== 'test') {
+          var last = parseInt(localStorage.getItem('sai_px_cd_' + u.id) || '0', 10);
+          var left = 300000 - (Date.now() - last);
+          if (left > 0) { S.toast('⏳ Подождите ещё ' + Math.ceil(left/1000) + ' сек.'); return; }
+        }
+        var r = cv.getBoundingClientRect();
+        var gx = Math.floor(((e.clientX - r.left) / r.width) * 128);
+        var gy = Math.floor(((e.clientY - r.top) / r.height) * 128);
+        if (gx < 0 || gx >= 128 || gy < 0 || gy >= 128) return;
+        var g2 = S.getJ('sai_pixel_grid_128', {});
+        g2[gx + '_' + gy] = selColor;
+        S.setJ('sai_pixel_grid_128', g2);
+        localStorage.setItem('sai_px_cd_' + u.id, String(Date.now()));
+        var pxCnt = parseInt(localStorage.getItem('sai_px_cnt_' + u.id) || '0', 10) + 1;
+        localStorage.setItem('sai_px_cnt_' + u.id, String(pxCnt));
+        checkAndGrantAchievements();
+        ctx.fillStyle = selColor;
+        ctx.fillRect(gx*4, gy*4, 4, 4);
+      };
+    } else if (ev.type === 'sectors') {
+      var secMap = S.getJ('sai_sectors_10', {});
+      var cellsHtml = '';
+      for (var i = 0; i < 100; i++) {
+        var owner = secMap[i];
+        cellsHtml += '<div class="sai-sec-cell" data-idx="' + i + '" style="background:' + (owner ? owner.color : '#141720') + ';" title="' + (owner ? owner.name : 'Свободно') + '">' + (owner ? owner.name.slice(0,2) : '') + '</div>';
+      }
+      body.innerHTML = adminPanel + '<div class="sai-card"><strong>🗺️ Захват Секторов (Карта 10×10)</strong>' + testTag +
+        '<p style="color:#9ca3af;font-size:12px;">Кликайте по клеткам, чтобы захватить территорию в свой цвет (раз в 30 сек; в тесте — без задержки).</p>' +
+        '<div class="sai-sec-grid">' + cellsHtml + '</div></div>';
+
+      document.querySelectorAll('.sai-sec-cell').forEach(function(c) {
+        c.onclick = function() {
+          var u = S.getUser();
+          if (!u) { S.toast('Войдите в аккаунт'); return; }
+          if (ev.mode !== 'test') {
+            var last = parseInt(localStorage.getItem('sai_sec_cd_' + u.id) || '0', 10);
+            if (Date.now() - last < 30000) { S.toast('⏳ Перезарядка захвата (30 сек)'); return; }
+          }
+          var idx = c.getAttribute('data-idx');
+          var col = '#' + Math.abs(u.id.split('').reduce(function(a,b){return ((a<<5)-a)+b.charCodeAt(0);},0)).toString(16).slice(0,6).padEnd(6,'5');
+          secMap[idx] = { name: u.username, color: col };
+          S.setJ('sai_sectors_10', secMap);
+          localStorage.setItem('sai_sec_cd_' + u.id, String(Date.now()));
+          renderEventsV4();
+        };
+      });
+    }
+
+    bindEv4Admin();
+  }
+
+  function bindEv4Admin() {
+    var S = window.SAI;
+    document.querySelectorAll('.js-ev4-start').forEach(function(b) {
+      b.onclick = function() {
+        S.setJ('sai_active_event', { type: b.getAttribute('data-t'), mode: b.getAttribute('data-m') });
+        renderEventsV4();
+      };
+    });
+    var stopBtn = document.getElementById('ev-stop-btn');
+    if (stopBtn) stopBtn.onclick = function() {
+      localStorage.removeItem('sai_active_event');
+      renderEventsV4();
+    };
+  }
+
+  // Перехват кнопки «🎉 Ивенты» (исправляет неработающую кнопку)
+  document.addEventListener('click', function(e) {
+    var evBtn = e.target.closest('[data-open="events"]');
+    if (evBtn) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (window.SAI) window.SAI.closeAll();
+      var ov = document.getElementById('ov-events');
+      if (ov) {
+        ov.classList.add('open');
+        renderEventsV4();
+      }
+    }
+  }, true);
+
+  // === МЕНЮ АЧИВОК В «👤 МОЙ ПРОФИЛЬ» ===
+  function injectProfileAchievements() {
+    var S = window.SAI;
+    if (!S) return;
+    var dr = document.getElementById('sai-drawer');
+    var titleEl = document.getElementById('sai-drawer-title');
+    var bodyEl = document.getElementById('sai-drawer-body');
+    if (!dr || !dr.classList.contains('open') || !titleEl || !bodyEl) return;
+    if (titleEl.textContent.indexOf('Мой профиль') === -1) return;
+    if (document.getElementById('sai-prof-ach-block')) return;
+
+    var u = S.getUser();
+    if (!u) return;
+    checkAndGrantAchievements();
+    var unlocked = S.getJ('sai_secret_achs_' + u.id, {});
+    var st = getUserStats(u);
+    var doneCnt = Object.keys(unlocked).length;
+
+    var wrap = document.createElement('div');
+    wrap.id = 'sai-prof-ach-block';
+    wrap.style.marginTop = '12px';
+
+    var listHtml = SECRET_ACHS.map(function(a) {
+      var rec = unlocked[a.id];
+      if (rec) {
+        return '<div class="sai-ach-item done"><span style="font-size:22px;">' + a.icon + '</span><div><strong style="font-size:13px;color:#fbbf24;">' + a.title + '</strong><div style="font-size:11.5px;color:#d1d5db;">' + a.desc + '</div><div style="font-size:10.5px;color:#9ca3af;">Получено: ' + rec.date + '</div></div></div>';
+      }
+      return '<div class="sai-ach-item locked"><span style="font-size:20px;">🔒</span><div><strong style="font-size:13px;color:#9ca3af;">Скрытое достижение</strong><div style="font-size:11px;color:#6b7280;">Условие неизвестно — откроется само</div></div></div>';
+    }).join('');
+
+    wrap.innerHTML = '<div class="sai-card"><div style="display:flex;justify-content:space-between;align-items:center;"><strong>🏆 Достижения (' + doneCnt + ' / ' + SECRET_ACHS.length + ')</strong><span style="font-size:11px;color:#9ca3af;">⏱ ' + fmtTime(st.sec) + '</span></div>' +
+      '<div class="sai-ach-grid">' + listHtml + '</div></div>';
+    bodyEl.appendChild(wrap);
+  }
+
+  // === БЛОК АЧИВОК В «📊 СТАТИСТИКА» ДЛЯ СОЗДАТЕЛЯ ===
+  function injectStatsAchievements() {
+    var S = window.SAI;
+    if (!S || !S.isCreator()) return;
+    var ov = document.getElementById('ov-stats');
+    var stBody = document.getElementById('st-body');
+    if (!ov || !ov.classList.contains('open') || !stBody) return;
+    if (document.getElementById('sai-stats-ach-block')) return;
+
+    checkAndGrantAchievements();
+    var accs = Object.values(S.getJ('sai_accounts', {}));
+    var totalUnlocked = 0;
+    var byAch = {};
+    SECRET_ACHS.forEach(function(a) { byAch[a.id] = 0; });
+
+    var rows = accs.map(function(a) {
+      var uMap = S.getJ('sai_secret_achs_' + a.id, {});
+      var keys = Object.keys(uMap);
+      totalUnlocked += keys.length;
+      keys.forEach(function(k) { if (byAch[k] !== undefined) byAch[k]++; });
+      var icons = keys.map(function(k) {
+        var obj = SECRET_ACHS.find(function(x) { return x.id === k; });
+        return obj ? obj.icon : '';
+      }).join(' ');
+      var sec = parseInt(localStorage.getItem('sai_time_sec_' + a.id) || '0', 10);
+      return '<tr><td><strong>' + a.username + '</strong></td><td>' + keys.length + ' / ' + SECRET_ACHS.length + '</td><td>' + (icons || '—') + '</td><td>' + fmtTime(sec) + '</td></tr>';
+    }).join('');
+
+    var summaryList = SECRET_ACHS.map(function(a) {
+      return '<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #1f2430;font-size:12px;"><span>' + a.icon + ' ' + a.title + ' <small style="color:#6b7280;">(' + a.desc + ')</small></span><strong>' + byAch[a.id] + ' чел.</strong></div>';
+    }).join('');
+
+    var block = document.createElement('div');
+    block.id = 'sai-stats-ach-block';
+    block.style.marginTop = '10px';
+    block.innerHTML =
+      '<div class="sai-card"><strong>🏆 Статистика по ачивкам (всего получено: ' + totalUnlocked + '):</strong>' +
+        '<div style="margin-top:8px;">' + summaryList + '</div>' +
+      '</div>' +
+      '<div class="sai-card" style="overflow-x:auto;"><strong>🎖 Прогресс игроков по ачивкам и времени на сайте:</strong>' +
+        '<table class="sai-tbl" style="margin-top:8px;"><thead><tr><th>Игрок</th><th>Открыто</th><th>Значки</th><th>Время на сайте</th></tr></thead><tbody>' +
+        (rows || '<tr><td colspan="4">Нет игроков</td></tr>') +
+        '</tbody></table></div>';
+
+    stBody.appendChild(block);
+  }
+
+  setInterval(function() {
+    injectProfileAchievements();
+    injectStatsAchievements();
+  }, 400);
+})();
+</script>
 </body>
 </html>
