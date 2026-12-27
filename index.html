@@ -2382,5 +2382,289 @@ window.SAI = (function() {
   }, true);
 })();
 </script>
+<!-- === ДОПОЛНЕНИЕ НАСТРОЕК ЧАТОВ (СЛОУМОД, БЛОКИРОВКА, ЛИМИТ СИМВОЛОВ, КОМАНДЫ) === -->
+<style>
+  .sai-ch-gear {
+    background: #14171f !important; border: 1px solid #2b3140 !important; color: #e5e7eb !important;
+    padding: 6px 10px !important; border-radius: 7px !important; font-size: 12px !important;
+    font-weight: 600 !important; cursor: pointer !important;
+  }
+  .sai-ch-gear:hover { background: #1f2430 !important; color: #fff !important; }
+  .sai-ch-status {
+    padding: 6px 14px !important; background: #0f131d !important; border-bottom: 1px solid #1f2430 !important;
+    font-size: 11.5px !important; color: #93c5fd !important; display: none !important;
+    justify-content: space-between !important; align-items: center !important; flex-wrap: wrap !important; gap: 6px !important;
+  }
+  .sai-ch-status.show { display: flex !important; }
+  #sai-chset-modal {
+    position: fixed !important; inset: 0 !important; background: rgba(0,0,0,0.8) !important;
+    z-index: 2147483647 !important; display: none !important; align-items: center !important; justify-content: center !important;
+    font-family: system-ui, sans-serif !important;
+  }
+  #sai-chset-modal.open { display: flex !important; }
+</style>
+
+<div id="sai-chset-modal">
+  <div class="sai-card" style="width:360px;max-width:92vw;background:#11141c !important;border:1px solid #374151 !important;color:#e5e7eb !important;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong style="font-size:15px;color:#fbbf24;">⚙️ Настройки текущего чата</strong>
+      <button type="button" id="cs-close" style="background:none;border:none;color:#9ca3af;font-size:18px;cursor:pointer;">✕</button>
+    </div>
+    <div id="cs-room-label" style="font-size:12px;color:#93c5fd;margin-bottom:10px;"></div>
+
+    <label style="font-size:12px;color:#9ca3af;">Название канала:</label>
+    <input id="cs-name" class="sai-inp" placeholder="Название чата...">
+
+    <label style="font-size:12px;color:#9ca3af;">⏳ Таймер между сообщениями (секунд, 0 = выкл):</label>
+    <input id="cs-slow" type="number" min="0" max="86400" class="sai-inp" placeholder="Например: 10 или 60">
+
+    <label style="font-size:12px;color:#9ca3af;">📏 Макс. длина сообщения (символов, 0 = без лимита):</label>
+    <input id="cs-max" type="number" min="0" max="10000" class="sai-inp" placeholder="Например: 300">
+
+    <div style="display:flex;flex-direction:column;gap:8px;margin:8px 0 12px 0;font-size:12.5px;">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+        <input type="checkbox" id="cs-locked"> 🔒 Закрыть чат на замок (писать может только Создатель)
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+        <input type="checkbox" id="cs-nofiles"> 🚫 Запретить фото и файлы в этом чате
+      </label>
+    </div>
+
+    <div style="display:flex;gap:8px;">
+      <button type="button" id="cs-save" class="sai-btn ok" style="flex:1;">Сохранить настройки</button>
+      <button type="button" id="cs-reset" class="sai-btn danger">Сброс</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  function getS() { return window.SAI; }
+
+  function detectRoomId() {
+    var S = getS();
+    if (!S) return 'general';
+    var titleEl = document.getElementById('ch3-title');
+    var txt = titleEl ? titleEl.textContent.replace(/^🔒\s*|^🌐\s*/g, '').trim() : '';
+    if (!txt || txt === 'Общий чат' || txt === 'Чаты') return 'general';
+    var chs = S.getJ('sai_channels', {});
+    var found = Object.keys(chs).find(function(id) { return chs[id].name === txt; });
+    return found || 'general';
+  }
+
+  function getRoomCfg(roomId) {
+    var S = getS();
+    var all = S ? S.getJ('sai_chat_settings', {}) : {};
+    return all[roomId] || { slowmode: 0, maxLen: 0, locked: false, noFiles: false };
+  }
+
+  function injectGearAndBanner() {
+    var S = getS();
+    var ov = document.getElementById('ov-chats-v3');
+    if (!ov || !S) return;
+
+    var bar = ov.querySelector('.sai-ov-bar div');
+    if (bar && !document.getElementById('ch3-gear-btn')) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'ch3-gear-btn';
+      btn.className = 'sai-ch-gear';
+      btn.textContent = '⚙️ Настройки';
+      btn.onclick = openSettingsModal;
+      bar.insertBefore(btn, bar.firstChild);
+    }
+    var gBtn = document.getElementById('ch3-gear-btn');
+    if (gBtn) gBtn.style.setProperty('display', S.isCreator() ? 'inline-block' : 'none', 'important');
+
+    var main = ov.querySelector('.sai-chat-main');
+    if (main && !document.getElementById('ch3-cfg-banner')) {
+      var bn = document.createElement('div');
+      bn.id = 'ch3-cfg-banner';
+      bn.className = 'sai-ch-status';
+      main.insertBefore(bn, main.firstChild);
+    }
+    updateBannerAndLocks();
+  }
+
+  function updateBannerAndLocks() {
+    var S = getS();
+    var bn = document.getElementById('ch3-cfg-banner');
+    if (!S || !bn) return;
+    var rid = detectRoomId();
+    var cfg = getRoomCfg(rid);
+    var cr = S.isCreator();
+    var parts = [];
+    if (cfg.locked) parts.push('🔒 Чат закрыт (пишет только Создатель)');
+    if (cfg.slowmode > 0) parts.push('⏳ Таймер: 1 сообщ. раз в ' + cfg.slowmode + ' сек.');
+    if (cfg.maxLen > 0) parts.push('📏 Лимит: до ' + cfg.maxLen + ' симв.');
+    if (cfg.noFiles) parts.push('🚫 Вложения отключены');
+
+    if (parts.length > 0) {
+      bn.textContent = parts.join('   •   ');
+      bn.classList.add('show');
+    } else {
+      bn.classList.remove('show');
+    }
+
+    var inp = document.getElementById('ch3-text-in');
+    var sendBtn = document.getElementById('ch3-send-btn');
+    if (inp && sendBtn) {
+      if (cfg.locked && !cr) {
+        inp.disabled = true;
+        inp.placeholder = '🔒 Чат закрыт Создателем для отправки сообщений';
+        sendBtn.disabled = true;
+      } else {
+        inp.disabled = false;
+        inp.placeholder = cfg.slowmode > 0 ? ('Таймер ' + cfg.slowmode + 'с • Напишите сообщение...') : 'Написать сообщение или перетащите файл сюда...';
+        sendBtn.disabled = false;
+      }
+    }
+  }
+
+  function openSettingsModal() {
+    var S = getS();
+    if (!S || !S.isCreator()) return;
+    var rid = detectRoomId();
+    var cfg = getRoomCfg(rid);
+    var chs = S.getJ('sai_channels', {});
+    var curName = rid === 'general' ? 'Общий чат' : (chs[rid] ? chs[rid].name : rid);
+
+    document.getElementById('cs-room-label').textContent = 'Канал: ' + curName + ' (ID: ' + rid + ')';
+    var nameInp = document.getElementById('cs-name');
+    nameInp.value = curName;
+    nameInp.disabled = (rid === 'general');
+
+    document.getElementById('cs-slow').value = cfg.slowmode || 0;
+    document.getElementById('cs-max').value = cfg.maxLen || 0;
+    document.getElementById('cs-locked').checked = !!cfg.locked;
+    document.getElementById('cs-nofiles').checked = !!cfg.noFiles;
+    document.getElementById('sai-chset-modal').classList.add('open');
+  }
+
+  document.getElementById('cs-close').onclick = function() {
+    document.getElementById('sai-chset-modal').classList.remove('open');
+  };
+
+  document.getElementById('cs-save').onclick = function() {
+    var S = getS();
+    if (!S || !S.isCreator()) return;
+    var rid = detectRoomId();
+    if (rid !== 'general') {
+      var newName = document.getElementById('cs-name').value.trim();
+      var chs = S.getJ('sai_channels', {});
+      if (newName && chs[rid]) {
+        chs[rid].name = newName;
+        S.setJ('sai_channels', chs);
+        var titleEl = document.getElementById('ch3-title');
+        if (titleEl) titleEl.textContent = '🔒 ' + newName;
+      }
+    }
+    var all = S.getJ('sai_chat_settings', {});
+    all[rid] = {
+      slowmode: Math.max(0, parseInt(document.getElementById('cs-slow').value, 10) || 0),
+      maxLen: Math.max(0, parseInt(document.getElementById('cs-max').value, 10) || 0),
+      locked: document.getElementById('cs-locked').checked,
+      noFiles: document.getElementById('cs-nofiles').checked
+    };
+    S.setJ('sai_chat_settings', all);
+    document.getElementById('sai-chset-modal').classList.remove('open');
+    updateBannerAndLocks();
+    S.toast('⚙️ Настройки чата сохранены!');
+  };
+
+  document.getElementById('cs-reset').onclick = function() {
+    var S = getS();
+    if (!S) return;
+    var rid = detectRoomId();
+    var all = S.getJ('sai_chat_settings', {});
+    delete all[rid];
+    S.setJ('sai_chat_settings', all);
+    document.getElementById('sai-chset-modal').classList.remove('open');
+    updateBannerAndLocks();
+    S.toast('Настройки канала сброшены');
+  };
+
+  // Проверка таймера (слоумода), лимита символов, замка и запрета файлов перед отправкой
+  function validateBeforeSend(ev) {
+    var S = getS();
+    if (!S) return true;
+    var u = S.getUser();
+    if (!u || S.isCreator()) return true;
+
+    var rid = detectRoomId();
+    var cfg = getRoomCfg(rid);
+
+    if (cfg.locked) {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      S.toast('🔒 Этот чат закрыт Создателем');
+      return false;
+    }
+
+    var attBar = document.getElementById('ch3-att-bar');
+    if (cfg.noFiles && attBar && attBar.style.display !== 'none') {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      S.toast('🚫 В этом чате запрещены фото и файлы');
+      return false;
+    }
+
+    var inp = document.getElementById('ch3-text-in');
+    var txt = inp ? inp.value.trim() : '';
+    if (cfg.maxLen > 0 && txt.length > cfg.maxLen) {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      S.toast('📏 Превышен лимит: максимум ' + cfg.maxLen + ' символов');
+      return false;
+    }
+
+    if (cfg.slowmode > 0) {
+      var key = 'sai_slow_' + rid + '_' + u.id;
+      var last = parseInt(localStorage.getItem(key) || '0', 10);
+      var diff = (cfg.slowmode * 1000) - (Date.now() - last);
+      if (diff > 0) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        S.toast('⏳ Таймер чата: подождите ещё ' + Math.ceil(diff / 1000) + ' сек.');
+        return false;
+      }
+      localStorage.setItem(key, String(Date.now()));
+    }
+    return true;
+  }
+
+  var sendBtn = document.getElementById('ch3-send-btn');
+  var textInp = document.getElementById('ch3-text-in');
+  if (sendBtn) sendBtn.addEventListener('click', validateBeforeSend, true);
+  if (textInp) textInp.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') validateBeforeSend(e);
+  }, true);
+
+  // Перехват консольной команды /slowmode <id_чата|general> <секунды>
+  document.addEventListener('click', function(e) {
+    if (e.target && e.target.id === 'con3-run') {
+      var cin = document.getElementById('con3-in');
+      var S = getS();
+      if (cin && S) {
+        var raw = cin.value.trim();
+        var p = raw.split(' ');
+        if (p[0].toLowerCase() === '/slowmode' && p.length >= 3) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          var rid = p[1].toLowerCase();
+          var sec = Math.max(0, parseInt(p[2], 10) || 0);
+          var all = S.getJ('sai_chat_settings', {});
+          all[rid] = Object.assign({ slowmode: 0, maxLen: 0, locked: false, noFiles: false }, all[rid] || {}, { slowmode: sec });
+          S.setJ('sai_chat_settings', all);
+          cin.value = '';
+          S.toast('⏳ Таймер для ' + rid + ': ' + sec + ' сек.');
+        }
+      }
+    }
+  }, true);
+
+  setInterval(injectGearAndBanner, 500);
+})();
+</script>
 </body>
 </html>
