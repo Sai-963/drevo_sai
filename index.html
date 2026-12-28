@@ -2819,5 +2819,158 @@
   }, 5000);
 })();
 </script>
+<!-- ==================== [БЛОК 7: ОБЛАЧНАЯ СИНХРОНИЗАЦИЯ FIREBASE REALTIME DATABASE] ==================== -->
+<script>
+(function() {
+  var DB_URL = "https://" + "drevo-3bd73-default-rtdb.europe-west1.firebasedatabase.app" + "/drevo_state";
+  var CLOUD_KEYS = [
+    "sai_accounts",
+    "sai_user_ranks",
+    "sai_user_mutes",
+    "sai_custom_contracts",
+    "sai_custom_treaties",
+    "sai_contract_proposals",
+    "sai_channels",
+    "sai_chat_settings",
+    "sai_tree_graph_v1",
+    "sai_active_event",
+    "sai_pixel_grid_128",
+    "sai_tl_canvas_128",
+    "sai_inf_grid_128",
+    "sai_tl_inf_128",
+    "sai_inf_players",
+    "sai_online_pulse"
+  ];
+  var CLOUD_PREFIXES = [
+    "sai_chat_",
+    "sai_contracts_",
+    "sai_secret_achs_",
+    "sai_time_sec_",
+    "sai_px_cnt_"
+  ];
+
+  function isSyncKey(k) {
+    if (!k) return false;
+    if (CLOUD_KEYS.indexOf(k) !== -1) return true;
+    for (var i = 0; i < CLOUD_PREFIXES.length; i++) {
+      if (k.indexOf(CLOUD_PREFIXES[i]) === 0) return true;
+    }
+    return false;
+  }
+
+  function safeKey(k) {
+    return encodeURIComponent(k).replace(/\./g, "%2E").replace(/#/g, "%23").replace(/\$/g, "%24").replace(/\[/g, "%5B").replace(/\]/g, "%5D");
+  }
+
+  function unSafeKey(sk) {
+    try { return decodeURIComponent(sk); } catch (e) { return sk; }
+  }
+
+  var origSetItem = localStorage.setItem.bind(localStorage);
+  var origRemoveItem = localStorage.removeItem.bind(localStorage);
+  var isPulling = false;
+  var pushTimers = {};
+
+  function pushKeyToCloud(k, valStr) {
+    var url = DB_URL + "/" + safeKey(k) + ".json";
+    if (valStr === null || valStr === undefined) {
+      fetch(url, { method: "DELETE" }).catch(function() {});
+      return;
+    }
+    var payload = valStr;
+    try { payload = JSON.stringify(JSON.parse(valStr)); } catch (e) { payload = JSON.stringify(valStr); }
+    fetch(url, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: payload
+    }).catch(function() {});
+  }
+
+  function schedulePush(k, valStr) {
+    if (isPulling || !isSyncKey(k)) return;
+    clearTimeout(pushTimers[k]);
+    pushTimers[k] = setTimeout(function() {
+      pushKeyToCloud(k, valStr);
+    }, 250);
+  }
+
+  localStorage.setItem = function(k, v) {
+    origSetItem(k, v);
+    schedulePush(k, String(v));
+  };
+
+  localStorage.removeItem = function(k) {
+    origRemoveItem(k);
+    schedulePush(k, null);
+  };
+
+  function mergeObjects(localObj, cloudObj) {
+    if (!localObj || typeof localObj !== "object" || Array.isArray(localObj)) return cloudObj;
+    if (!cloudObj || typeof cloudObj !== "object" || Array.isArray(cloudObj)) return cloudObj;
+    var res = Object.assign({}, localObj);
+    Object.keys(cloudObj).forEach(function(subK) {
+      res[subK] = cloudObj[subK];
+    });
+    return res;
+  }
+
+  function pullFromCloud(isInitial) {
+    fetch(DB_URL + ".json")
+      .then(function(r) { return r.ok ? r.json() : null; })
+      .then(function(data) {
+        if (!data || typeof data !== "object") {
+          if (isInitial) {
+            for (var i = 0; i < localStorage.length; i++) {
+              var lk = localStorage.key(i);
+              if (isSyncKey(lk)) pushKeyToCloud(lk, localStorage.getItem(lk));
+            }
+          }
+          return;
+        }
+        isPulling = true;
+        var changed = false;
+        Object.keys(data).forEach(function(sk) {
+          var k = unSafeKey(sk);
+          if (!isSyncKey(k)) return;
+          var cloudVal = data[sk];
+          var localRaw = localStorage.getItem(k);
+
+          if (k === "sai_accounts" || k === "sai_online_pulse" || k === "sai_user_ranks") {
+            var locObj = {};
+            try { locObj = localRaw ? JSON.parse(localRaw) : {}; } catch (e) {}
+            var merged = mergeObjects(locObj, cloudVal);
+            var mergedStr = JSON.stringify(merged);
+            if (mergedStr !== localRaw) {
+              origSetItem(k, mergedStr);
+              changed = true;
+            }
+            if (JSON.stringify(cloudVal) !== mergedStr) {
+              pushKeyToCloud(k, mergedStr);
+            }
+          } else {
+            var nextStr = typeof cloudVal === "string" ? cloudVal : JSON.stringify(cloudVal);
+            if (nextStr !== localRaw) {
+              origSetItem(k, nextStr);
+              changed = true;
+            }
+          }
+        });
+        isPulling = false;
+
+        if (changed) {
+          var statsOv = document.getElementById("ov-stats");
+          if (statsOv && statsOv.classList.contains("open")) {
+            var stBtn = document.querySelector('[data-open="stats"]');
+            if (stBtn) stBtn.click();
+          }
+        }
+      })
+      .catch(function() { isPulling = false; });
+  }
+
+  pullFromCloud(true);
+  setInterval(function() { pullFromCloud(false); }, 4000);
+})();
+</script>
 </body>
 </html>
