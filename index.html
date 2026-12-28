@@ -2972,5 +2972,70 @@
   setInterval(function() { pullFromCloud(false); }, 4000);
 })();
 </script>
+<!-- ==================== [БЛОК 8: ТОЧНЫЙ ПОДСЧЁТ ЖИВОГО ОНЛАЙНА БЕЗ ДУБЛЕЙ] ==================== -->
+<script>
+(function() {
+  var DB_URL = "https://" + "drevo-3bd73-default-rtdb.europe-west1.firebasedatabase.app" + "/drevo_state/sai_online_pulse.json";
+
+  // Единый постоянный ID вкладки/браузера (не меняется при обновлении страницы)
+  var tabId = sessionStorage.getItem("sai_exact_tab_id");
+  if (!tabId) {
+    tabId = "tab_" + Math.random().toString(36).slice(2, 10);
+    sessionStorage.setItem("sai_exact_tab_id", tabId);
+  }
+
+  function getExactKey() {
+    var uid = localStorage.getItem("sai_active_uid");
+    // Если пользователь вошёл в аккаунт — считаем 1 аккаунт = 1 человек онлайн (даже если открыто несколько вкладок)
+    return uid ? ("user_" + uid) : tabId;
+  }
+
+  function cleanAndBeat() {
+    var now = Date.now();
+    var myKey = getExactKey();
+    var raw = {};
+    try { raw = JSON.parse(localStorage.getItem("sai_online_pulse") || "{}"); } catch (e) {}
+
+    var clean = {};
+    Object.keys(raw).forEach(function(k) {
+      // Отбрасываем старые форматы ключей от Блоков 4 и 6 (s_..., sess_..., голые ID) и протухшие сессии (> 35 сек)
+      if ((k.indexOf("user_") === 0 || k.indexOf("tab_") === 0) && raw[k] && (now - raw[k].ts < 35000)) {
+        clean[k] = raw[k];
+      }
+    });
+
+    // Если игрок вошёл в аккаунт, удаляем его старую гостевую метку tab_
+    if (myKey.indexOf("user_") === 0 && clean[tabId]) {
+      delete clean[tabId];
+    }
+
+    clean[myKey] = { ts: now, uid: localStorage.getItem("sai_active_uid") || null };
+    localStorage.setItem("sai_online_pulse", JSON.stringify(clean));
+  }
+
+  // При закрытии вкладки сразу удаляем свою метку из онлайна
+  window.addEventListener("beforeunload", function() {
+    var myKey = getExactKey();
+    try {
+      var raw = JSON.parse(localStorage.getItem("sai_online_pulse") || "{}");
+      delete raw[myKey];
+      localStorage.setItem("sai_online_pulse", JSON.stringify(raw));
+    } catch (e) {}
+  });
+
+  // Сразу при загрузке очищаем мусорные ключи в Firebase и ставим 1 чистую метку
+  fetch(DB_URL, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({})
+  }).then(function() {
+    cleanAndBeat();
+  }).catch(function() {
+    cleanAndBeat();
+  });
+
+  setInterval(cleanAndBeat, 12000);
+})();
+</script>
 </body>
 </html>
